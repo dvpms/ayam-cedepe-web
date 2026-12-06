@@ -35,7 +35,7 @@ export function SignatureSection() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
                 <div>
                   <span className="block text-sm font-bold text-stone-900">
-                    Disajikan Hangat Setiap Hari
+                    Disajikan Hangat
                   </span>
                   <span className="block text-xs font-medium text-stone-600">
                     Makan di tempat atau pesan antar dari Ruko YC HUB

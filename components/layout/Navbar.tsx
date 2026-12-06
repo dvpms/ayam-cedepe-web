@@ -13,16 +13,16 @@ interface NavbarProps {
 }
 
 const LANDING_LINKS = [
-  { href: '#ciri-khas', label: 'Ciri Khas' },
-  { href: '#menu', label: 'Menu & Harga' },
+  { href: '#bedah-sajian', label: 'Bedah Sajian' },
+  { href: '/pesan', label: 'Menu & Harga' },
   { href: '#lokasi', label: 'Lokasi Outlet' },
   { href: '#faq', label: 'FAQ' },
 ];
 
 const ORDER_PAGE_LINKS = [
   { href: '/', label: 'Beranda' },
-  { href: '/#menu', label: 'Lihat Daftar Menu' },
   { href: '/#lokasi', label: 'Lokasi Outlet' },
+  { href: '/#faq', label: 'FAQ' },
 ];
 
 function subscribeToMinuteTick(callback: () => void) {

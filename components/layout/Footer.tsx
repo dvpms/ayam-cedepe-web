@@ -96,7 +96,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-stone-800 py-5 px-4 text-center text-xs font-medium text-stone-400">
-        &copy; 2026 {OUTLET_CONFIG.branchName}. Jagonya Ayam Goreng Bawang Special.
+        &copy; 2026 {OUTLET_CONFIG.branchName}. Jagonya Ayam Goreng Bawang.
       </div>
     </footer>
   );

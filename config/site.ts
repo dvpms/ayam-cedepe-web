@@ -3,7 +3,7 @@ import type { FaqItem, MenuItem, OrderPreset, OutletConfig, SignatureHighlight }
 export const OUTLET_CONFIG: OutletConfig = {
   name: 'Ayam Cedepe',
   branchName: 'Ayam Cedepe BSD',
-  tagline: 'Jagonya Ayam Goreng Bawang Special',
+  tagline: 'Jagonya Ayam Goreng Bawang',
   subTagline: 'Rasa yang bikin nagih!',
   grandOpeningDate: '11 November 2026',
   siteUrl: 'https://ayamcedepe.id',
@@ -22,9 +22,9 @@ export const OUTLET_CONFIG: OutletConfig = {
     lat: -6.3073057,
     lng: 106.6528561,
   },
-  openingHoursText: 'Setiap Hari, 10.00 - 21.00 WIB',
+  openingHoursText: 'Senin - Jumat, 10.00 - 15.00 WIB',
   openHour: 10,
-  closeHour: 21,
+  closeHour: 15,
 };
 
 export const MENU_CATEGORIES: { id: 'semua' | 'lauk' | 'sambal' | 'pelengkap'; label: string }[] = [

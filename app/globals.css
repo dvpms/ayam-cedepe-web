@@ -23,7 +23,7 @@ html {
 body {
   background-color: #FAF8F5;
   color: #1C1917;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 a:focus-visible,
@@ -66,26 +66,6 @@ textarea:focus-visible {
   }
 }
 
-@keyframes orbitSpin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes pulseRing {
-  0% {
-    transform: scale(0.84);
-    opacity: 0.85;
-  }
-  100% {
-    transform: scale(1.06);
-    opacity: 0;
-  }
-}
-
 @keyframes radarPing {
   0% {
     transform: scale(1);
@@ -105,15 +85,6 @@ textarea:focus-visible {
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes starTwinkle {
-  0%, 100% {
-    transform: scale(0.88) rotate(0deg);
-  }
-  50% {
-    transform: scale(1.16) rotate(15deg);
   }
 }
 
@@ -156,14 +127,6 @@ textarea:focus-visible {
   animation: float3D 4.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
-.animate-orbit-spin {
-  animation: orbitSpin 22s linear infinite;
-}
-
-.animate-pulse-ring {
-  animation: pulseRing 3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
 .animate-radar-ping {
   animation: radarPing 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
@@ -178,14 +141,6 @@ textarea:focus-visible {
 
 .animate-dish-active-bob {
   animation: dishActiveBob 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-
-.animate-star-twinkle {
-  animation: starTwinkle 3s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-
-.animate-star-twinkle-delayed {
-  animation: starTwinkle 3s cubic-bezier(0.45, 0, 0.55, 1) 1.5s infinite;
 }
 
 .animate-cta-attention {

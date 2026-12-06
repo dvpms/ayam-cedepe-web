@@ -1,10 +1,15 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { CopyIcon, InstagramIcon, MapPinIcon, WhatsAppIcon } from '@/components/ui/CulinaryIcons';
-import { ScrollReveal } from '@/components/ui/ScrollReveal';
-import { OUTLET_CONFIG } from '@/config/site';
-import { showSolidToast } from '@/lib/alerts';
+import { useState } from "react";
+import {
+  CopyIcon,
+  InstagramIcon,
+  MapPinIcon,
+  WhatsAppIcon,
+} from "@/components/ui/CulinaryIcons";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { OUTLET_CONFIG } from "@/config/site";
+import { showSolidToast } from "@/lib/alerts";
 
 export function LocationSection() {
   const [isMapLoaded, setIsMapLoaded] = useState(false);
@@ -13,14 +18,17 @@ export function LocationSection() {
     const fullAddress = `${OUTLET_CONFIG.branchName}, ${OUTLET_CONFIG.address}, ${OUTLET_CONFIG.city}, ${OUTLET_CONFIG.province} ${OUTLET_CONFIG.postalCode}`;
     try {
       await navigator.clipboard.writeText(fullAddress);
-      showSolidToast('Alamat Ayam Cedepe BSD berhasil disalin!', 'success');
+      showSolidToast("Alamat Ayam Cedepe BSD berhasil disalin!", "success");
     } catch {
-      showSolidToast('Salin manual: Ruko YC HUB, BSD City', 'info');
+      showSolidToast("Salin manual: Ruko YC HUB, BSD City", "info");
     }
   };
 
   return (
-    <section id="lokasi" className="py-16 sm:py-20 bg-white border-b border-stone-200">
+    <section
+      id="lokasi"
+      className="py-16 sm:py-20 bg-white border-b border-stone-200"
+    >
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           <ScrollReveal variant="fade-left" className="lg:col-span-5 flex">
@@ -39,8 +47,8 @@ export function LocationSection() {
                       Alamat Outlet
                     </dt>
                     <dd className="font-bold text-stone-900 leading-snug">
-                      {OUTLET_CONFIG.address}, {OUTLET_CONFIG.city}, {OUTLET_CONFIG.province}{' '}
-                      {OUTLET_CONFIG.postalCode}
+                      {OUTLET_CONFIG.address}, {OUTLET_CONFIG.city},{" "}
+                      {OUTLET_CONFIG.province} {OUTLET_CONFIG.postalCode}
                     </dd>
                   </div>
 
@@ -48,12 +56,14 @@ export function LocationSection() {
                     <dt className="text-xs font-bold text-red-700 uppercase tracking-wider mb-1">
                       Jam Operasional
                     </dt>
-                    <dd className="font-bold text-stone-900">{OUTLET_CONFIG.openingHoursText}</dd>
+                    <dd className="font-bold text-stone-900">
+                      {OUTLET_CONFIG.openingHoursText}
+                    </dd>
                   </div>
 
                   <div className="bg-white border border-stone-200 hover:border-red-700 rounded-2xl p-4 hover:-translate-y-0.5 transition-[transform,border-color] duration-200">
                     <dt className="text-xs font-bold text-red-700 uppercase tracking-wider mb-1">
-                      Pemesanan &amp; Media Sosial
+                      Pemesanan
                     </dt>
                     <dd className="flex flex-wrap gap-4 mt-2">
                       <a
@@ -65,6 +75,13 @@ export function LocationSection() {
                         <WhatsAppIcon className="w-4 h-4" />
                         <span>{OUTLET_CONFIG.phoneDisplay}</span>
                       </a>
+                    </dd>
+                  </div>
+                  <div className="bg-white border border-stone-200 hover:border-red-700 rounded-2xl p-4 hover:-translate-y-0.5 transition-[transform,border-color] duration-200">
+                    <dt className="text-xs font-bold text-red-700 uppercase tracking-wider mb-1">
+                      Media Sosial
+                    </dt>
+                    <dd className="flex flex-wrap align-center gap-4 mt-2">
                       <a
                         href={OUTLET_CONFIG.instagramUrl}
                         target="_blank"
@@ -101,7 +118,11 @@ export function LocationSection() {
             </div>
           </ScrollReveal>
 
-          <ScrollReveal variant="fade-right" delayMs={120} className="lg:col-span-7 flex flex-col">
+          <ScrollReveal
+            variant="fade-right"
+            delayMs={120}
+            className="lg:col-span-7 flex flex-col"
+          >
             <div className="relative flex-1 min-h-[340px] sm:min-h-[420px] bg-stone-100 border border-stone-200 rounded-3xl overflow-hidden shadow-sm">
               {!isMapLoaded && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#FAF8F5]">
