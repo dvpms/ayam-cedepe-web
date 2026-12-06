@@ -67,7 +67,7 @@ function PlacematBackdrop() {
 const INTRO_HIGHLIGHTS = [
   {
     number: '01',
-    title: 'Ayam Ungkep Bawang',
+    title: 'Ayam Bawang',
     description: 'Digoreng garing, bumbu meresap sampai ke dalam.',
   },
   {
@@ -99,13 +99,18 @@ const HERO_PACKAGES = [
   },
 ] as const;
 
+interface LayerSpec {
+  label: string;
+  value: string;
+}
+
 interface LayerChapter {
   id: string;
   number: string;
   badgeLabel: string;
   title: string;
   description: string;
-  points: readonly [string, string];
+  specs: readonly [LayerSpec, LayerSpec];
   side: 'left' | 'right';
   layerSrc: string;
   transformOrigin: string;
@@ -125,9 +130,9 @@ const LAYER_CHAPTERS: readonly LayerChapter[] = [
     title: 'Ayam Ungkep Bumbu Bawang',
     description:
       'Diungkep perlahan dengan racikan bawang putih dan rempah pilihan lalu digoreng garing keemasan hingga meresap ke tulang.',
-    points: [
-      'Kulit garing renyah, daging tetap lembut',
-      'Aroma bawang gurih di setiap gigitan',
+    specs: [
+      { label: 'Tekstur', value: 'Kulit garing renyah, daging tetap lembut' },
+      { label: 'Aroma', value: 'Bumbu bawang meresap sampai ke tulang' },
     ],
     side: 'left',
     layerSrc: '/images/layer-ayam.png',
@@ -136,8 +141,8 @@ const LAYER_CHAPTERS: readonly LayerChapter[] = [
     liftX: -10,
     liftY: -32,
     liftRotate: -2.5,
-    liftRange: [0.12, 0.17, 0.25, 0.3],
-    cardRange: [0.13, 0.17, 0.25, 0.29],
+    liftRange: [0.12, 0.17, 0.23, 0.29],
+    cardRange: [0.13, 0.17, 0.23, 0.28],
   },
   {
     id: 'kremesan-bawang',
@@ -146,9 +151,9 @@ const LAYER_CHAPTERS: readonly LayerChapter[] = [
     title: 'Kremesan & Bawang Goreng Utuh',
     description:
       'Taburan kremes gurih melimpah berpadu dengan siung bawang putih dan bawang merah utuh yang digoreng manis harum.',
-    points: [
-      'Siung bawang utuh lembut tanpa rasa getir',
-      'Kremesan renyah teman makan nasi hangat',
+    specs: [
+      { label: 'Bawang', value: 'Siung utuh lembut, manis tanpa rasa getir' },
+      { label: 'Kremesan', value: 'Taburan gurih renyah di setiap suapan' },
     ],
     side: 'left',
     layerSrc: '/images/layer-bawang.png',
@@ -166,10 +171,10 @@ const LAYER_CHAPTERS: readonly LayerChapter[] = [
     badgeLabel: 'SAMBAL BAWANG ULEK',
     title: 'Sambal Bawang Ulek Segar',
     description:
-      'Ulekan kasar cabai rawit merah segar yang disiram minyak bawang panas, menghadirkan pedas gurih yang bikin nagih.',
-    points: [
-      'Diulek segar dari rawit pilihan',
-      'Tersedia juga varian Sambal Bawang Pete',
+      'Ulekan  cabai rawit merah segar yang disiram minyak bawang panas, menghadirkan pedas gurih yang bikin nagih.',
+    specs: [
+      { label: 'Racikan', value: 'Rawit merah segar diulek setiap hari' },
+      { label: 'Varian', value: 'Tersedia juga Sambal Bawang Pete' },
     ],
     side: 'right',
     layerSrc: '/images/layer-sambal.png',
@@ -178,19 +183,19 @@ const LAYER_CHAPTERS: readonly LayerChapter[] = [
     liftX: 0,
     liftY: -34,
     liftRotate: 0,
-    liftRange: [0.53, 0.58, 0.65, 0.69],
-    cardRange: [0.54, 0.58, 0.65, 0.69],
+    liftRange: [0.53, 0.57, 0.64, 0.69],
+    cardRange: [0.54, 0.57, 0.64, 0.68],
   },
   {
     id: 'pelengkap-special',
     number: '04',
-    badgeLabel: 'PELENGKAP SPECIAL',
+    badgeLabel: 'PELENGKAP',
     title: 'Tahu, Tempe & Lalapan Segar',
     description:
       'Tahu kuning lembut, tempe goreng garing berbumbu bawang, serta irisan timun segar sebagai pelengkap seporsi utuh.',
-    points: [
-      'Tahu & tempe ikut dibumbui bawang gurih',
-      'Timun segar penyeimbang pedasnya sambal',
+    specs: [
+      { label: 'Lauk', value: 'Tahu kuning & tempe goreng bumbu' },
+      { label: 'Segar', value: 'Irisan timun' },
     ],
     side: 'right',
     layerSrc: '/images/layer-pelengkap.png',
@@ -199,8 +204,8 @@ const LAYER_CHAPTERS: readonly LayerChapter[] = [
     liftX: 12,
     liftY: -30,
     liftRotate: 2,
-    liftRange: [0.7, 0.75, 0.82, 0.87],
-    cardRange: [0.71, 0.75, 0.82, 0.86],
+    liftRange: [0.71, 0.76, 0.84, 0.89],
+    cardRange: [0.72, 0.76, 0.84, 0.88],
   },
 ];
 
@@ -265,42 +270,47 @@ function ScrollyStoryCard({
   const y = useTransform(smoothProgress, chapter.cardRange, [24, 0, 0, -24]);
   const positionClass =
     chapter.side === 'left'
-      ? 'inset-x-4 bottom-3 sm:bottom-5 lg:inset-x-auto lg:bottom-auto lg:left-6 lg:top-1/2 lg:-translate-y-1/2 lg:w-[44%]'
-      : 'inset-x-4 bottom-3 sm:bottom-5 lg:inset-x-auto lg:bottom-auto lg:right-6 lg:top-1/2 lg:-translate-y-1/2 lg:w-[44%]';
+      ? 'inset-x-4 bottom-4 sm:bottom-6 pt-3.5 border-t border-stone-300 lg:border-t-0 lg:pt-0 lg:inset-x-auto lg:bottom-auto lg:left-6 lg:top-1/2 lg:-translate-y-1/2 lg:w-[44%]'
+      : 'inset-x-4 bottom-4 sm:bottom-6 pt-3.5 border-t border-stone-300 lg:border-t-0 lg:pt-0 lg:inset-x-auto lg:bottom-auto lg:right-6 lg:top-1/2 lg:-translate-y-1/2 lg:w-[44%]';
 
   return (
     <motion.article
       style={{ opacity, y }}
-      className={`pointer-events-none absolute ${positionClass} z-20 bg-white border-2 border-stone-900 rounded-3xl p-4 sm:p-6 lg:p-7 shadow-[6px_6px_0px_#1C1917]`}
+      className={`pointer-events-none absolute ${positionClass} z-20`}
     >
-      <div className="flex items-center gap-2.5 mb-3">
-        <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-red-700 text-white font-mono text-xs font-extrabold border-2 border-stone-900 shrink-0">
-          {chapter.number}
+      <div className="flex items-center gap-3 mb-2.5 sm:mb-3.5">
+        <span className="font-mono text-xs sm:text-sm font-bold text-stone-900 tracking-tight whitespace-nowrap">
+          {chapter.number} <span className="text-stone-400">/ 04</span>
         </span>
-        <span className="inline-block bg-amber-400 text-stone-950 text-[11px] font-extrabold tracking-wider uppercase px-3 py-1 rounded-full">
+        <span className="h-[2px] w-7 bg-red-700 shrink-0" aria-hidden="true" />
+        <span className="text-[11px] sm:text-xs font-extrabold tracking-[0.16em] uppercase text-red-700">
           {chapter.badgeLabel}
         </span>
       </div>
 
-      <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-stone-900 tracking-tight leading-tight mb-2">
+      <h2 className="text-2xl sm:text-3xl lg:text-[2.25rem] xl:text-[2.5rem] font-extrabold text-stone-900 tracking-tight leading-[1.12] mb-2.5 sm:mb-3.5">
         {chapter.title}
       </h2>
 
-      <p className="text-xs sm:text-sm lg:text-base text-stone-700 leading-relaxed mb-3.5">
+      <p className="text-sm sm:text-base text-stone-600 leading-relaxed mb-4 sm:mb-6 max-w-md">
         {chapter.description}
       </p>
 
-      <ul className="space-y-1.5 bg-[#FAF8F5] border-2 border-stone-300 rounded-2xl p-3 sm:p-3.5">
-        {chapter.points.map((point) => (
-          <li
-            key={point}
-            className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-stone-900"
+      <dl className="border-y border-stone-300 divide-y divide-stone-300 max-w-md">
+        {chapter.specs.map((spec) => (
+          <div
+            key={spec.label}
+            className="grid grid-cols-12 gap-2 py-2.5 sm:py-3 items-baseline"
           >
-            <span className="w-2 h-2 rounded-full bg-red-700 shrink-0" aria-hidden="true" />
-            <span>{point}</span>
-          </li>
+            <dt className="col-span-4 sm:col-span-3 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-stone-500">
+              {spec.label}
+            </dt>
+            <dd className="col-span-8 sm:col-span-9 text-xs sm:text-sm font-semibold text-stone-900">
+              {spec.value}
+            </dd>
+          </div>
         ))}
-      </ul>
+      </dl>
     </motion.article>
   );
 }
@@ -315,7 +325,7 @@ export function HeroSection() {
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
-    offset: ['start 108px', 'end end'],
+    offset: ['start 104px', 'end end'],
   });
 
   const smoothProgress = useSpring(scrollYProgress, {
@@ -328,8 +338,8 @@ export function HeroSection() {
   const progressBarOpacity = useTransform(smoothProgress, [0.005, 0.03], [0, 1]);
 
   // Pembuka memudar ke atas saat mulai di-scroll
-  const introOpacity = useTransform(smoothProgress, [0, 0.03, 0.1], [1, 1, 0]);
-  const introY = useTransform(smoothProgress, [0, 0.03, 0.1], [0, 0, -36]);
+  const introOpacity = useTransform(smoothProgress, [0, 0.03, 0.11], [1, 1, 0]);
+  const introY = useTransform(smoothProgress, [0, 0.03, 0.11], [0, 0, -32]);
   const introPointerEvents = useTransform(introOpacity, (v) =>
     v > 0.2 ? 'auto' : 'none',
   );
@@ -337,7 +347,7 @@ export function HeroSection() {
   // Pergeseran posisi piring (desktop: tengah -> kanan -> kiri; mobile: atas & aksen geser halus)
   const desktopPlateX = useTransform(
     smoothProgress,
-    [0, 0.1, 0.17, 0.48, 0.56, 1],
+    [0, 0.09, 0.16, 0.49, 0.56, 1],
     ['0%', '0%', '58%', '58%', '-58%', '-58%'],
   );
   const desktopPlateY = useTransform(
@@ -347,28 +357,28 @@ export function HeroSection() {
   );
   const mobilePlateX = useTransform(
     smoothProgress,
-    [0, 0.1, 0.17, 0.48, 0.56, 0.88, 0.94, 1],
+    [0, 0.09, 0.16, 0.49, 0.56, 0.89, 0.95, 1],
     ['0%', '0%', '7%', '7%', '-7%', '-7%', '0%', '0%'],
   );
   const mobilePlateY = useTransform(
     smoothProgress,
-    [0, 0.1, 0.16, 1],
+    [0, 0.09, 0.15, 1],
     ['-11svh', '-11svh', '-20svh', '-20svh'],
   );
   const desktopPlateScale = useTransform(
     smoothProgress,
-    [0, 0.1, 0.17, 0.88, 0.94, 1],
+    [0, 0.09, 0.16, 0.89, 0.95, 1],
     [0.96, 0.96, 1.03, 1.03, 1, 1],
   );
   const mobilePlateScale = useTransform(
     smoothProgress,
-    [0, 0.1, 0.16, 1],
+    [0, 0.09, 0.15, 1],
     [0.96, 0.96, 0.88, 0.88],
   );
 
   const plateRotate = useTransform(
     smoothProgress,
-    [0, 0.1, 0.17, 0.48, 0.56, 0.88, 0.94, 1],
+    [0, 0.09, 0.16, 0.49, 0.56, 0.89, 0.95, 1],
     [0, 0, -2, -2, 2, 2, 0, 0],
   );
 
@@ -376,8 +386,8 @@ export function HeroSection() {
   const baseBrightness = useTransform(
     smoothProgress,
     [
-      0, 0.11, 0.16, 0.26, 0.305, 0.35, 0.45, 0.5, 0.54, 0.58, 0.65, 0.695,
-      0.74, 0.82, 0.88, 0.92, 1,
+      0, 0.11, 0.16, 0.24, 0.3, 0.35, 0.45, 0.5, 0.53, 0.57, 0.64, 0.7, 0.75,
+      0.85, 0.9, 0.95, 1,
     ],
     [
       1, 1, 0.66, 0.66, 0.88, 0.66, 0.66, 0.88, 0.88, 0.66, 0.66, 0.88, 0.66,
@@ -390,8 +400,8 @@ export function HeroSection() {
   const placematFilter = useMotionTemplate`brightness(${placematBrightness})`;
 
   // Kartu Penutup & Pemesanan
-  const closingOpacity = useTransform(smoothProgress, [0.87, 0.92, 1], [0, 1, 1]);
-  const closingY = useTransform(smoothProgress, [0.87, 0.92, 1], [28, 0, 0]);
+  const closingOpacity = useTransform(smoothProgress, [0.9, 0.95, 1], [0, 1, 1]);
+  const closingY = useTransform(smoothProgress, [0.9, 0.95, 1], [24, 0, 0]);
   const closingPointerEvents = useTransform(closingOpacity, (v) =>
     v > 0.2 ? 'auto' : 'none',
   );
@@ -400,14 +410,8 @@ export function HeroSection() {
     <section
       id="hero"
       ref={containerRef}
-      className="relative h-[540vh] lg:h-[580vh] bg-[#FAF8F5] border-b-2 border-stone-300"
+      className="relative bg-[#FAF8F5] border-b-2 border-stone-300"
     >
-      {/* Anchor tepat saat masuk Babak 01 Ayam Ungkep Bawang */}
-      <div
-        id="bedah-sajian"
-        className="absolute top-[17%] left-0 scroll-mt-28 pointer-events-none"
-        aria-hidden="true"
-      />
 
       <div className="sticky top-[6.25rem] sm:top-[6.75rem] h-[calc(100svh-6.25rem)] sm:h-[calc(100svh-6.75rem)] w-full overflow-x-clip overflow-y-clip flex items-center justify-center">
         {/* Garis progres tipis di atas panggung sticky */}
@@ -493,53 +497,52 @@ export function HeroSection() {
             />
           ))}
 
-          {/* Kartu Penutup & Pemesanan */}
+          {/* Penutup & Pemesanan (Editorial Frameless) */}
           <motion.article
             style={{
               opacity: closingOpacity,
               y: closingY,
               pointerEvents: closingPointerEvents,
             }}
-            className="absolute inset-x-4 bottom-3 sm:bottom-5 lg:inset-x-auto lg:bottom-auto lg:right-6 lg:top-1/2 lg:-translate-y-1/2 lg:w-[44%] z-20 bg-white border-2 border-stone-900 rounded-3xl p-4 sm:p-6 shadow-[6px_6px_0px_#1C1917]"
+            className="absolute inset-x-4 bottom-4 sm:bottom-6 pt-3.5 border-t border-stone-300 lg:border-t-0 lg:pt-0 lg:inset-x-auto lg:bottom-auto lg:right-6 lg:top-1/2 lg:-translate-y-1/2 lg:w-[44%] z-20"
           >
-            <span className="inline-block bg-stone-900 text-amber-400 text-[11px] font-extrabold tracking-wider uppercase px-3 py-1 rounded-full mb-2.5">
-              SAJIAN LENGKAP SIAP DIPESAN
-            </span>
+            <div className="flex items-center gap-3 mb-2 sm:mb-3">
+              <span className="text-[11px] sm:text-xs font-extrabold tracking-[0.16em] uppercase text-red-700">
+                Paket tersedia
+              </span>
+            </div>
 
-            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-stone-900 tracking-tight mb-3">
+            <h2 className="text-2xl sm:text-3xl lg:text-[2.25rem] font-extrabold text-stone-900 tracking-tight leading-[1.12] mb-3 sm:mb-4">
               Pilih Paket Favoritmu
             </h2>
 
-            <div className="space-y-2.5 mb-3.5">
+            <div className="border-y border-stone-300 divide-y divide-stone-300 mb-3.5 sm:mb-4 max-w-md">
               {HERO_PACKAGES.map((pkg) => {
                 const isSpecial = pkg.id === 'paket-special';
+                const badgeLabel = pkg.badge ?? (isSpecial ? 'LENGKAP' : null);
                 return (
                   <Link
                     key={pkg.id}
                     href={`/pesan?menu=${pkg.id}`}
-                    className={`group block rounded-2xl p-3 sm:p-3.5 bg-[#FAF8F5] transition-colors duration-150 ${
-                      isSpecial
-                        ? 'border-2 border-red-700 hover:bg-white'
-                        : 'border-2 border-stone-300 hover:border-red-700 hover:bg-white'
-                    }`}
+                    className="group block py-2.5 sm:py-3.5 hover:translate-x-1 transition-transform duration-150"
                   >
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-baseline justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-sm sm:text-base font-extrabold text-stone-900 group-hover:text-red-700 transition-colors">
                             {pkg.name}
                           </span>
-                          {pkg.badge && (
+                          {badgeLabel && (
                             <span className="inline-block bg-red-700 text-white text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full">
-                              {pkg.badge}
+                              {badgeLabel}
                             </span>
                           )}
                         </div>
-                        <span className="block text-[11px] sm:text-xs font-medium text-stone-700 mt-0.5 leading-snug">
+                        <span className="block text-[11px] sm:text-xs font-medium text-stone-600 mt-0.5 leading-snug">
                           {pkg.items}
                         </span>
                       </div>
-                      <span className="font-mono text-base sm:text-xl font-extrabold text-red-700 whitespace-nowrap shrink-0">
+                      <span className="font-mono text-lg sm:text-2xl font-extrabold text-red-700 whitespace-nowrap shrink-0">
                         {pkg.price}
                       </span>
                     </div>
@@ -548,7 +551,7 @@ export function HeroSection() {
               })}
             </div>
 
-            <div className="flex items-center gap-2 bg-stone-100 border-2 border-stone-300 rounded-xl px-3 py-2 text-[11px] sm:text-xs font-bold text-stone-900 mb-3.5">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-stone-700 mb-3.5 sm:mb-4">
               <MapPinIcon className="w-4 h-4 text-red-700 shrink-0" />
               <span className="truncate">
                 {OUTLET_CONFIG.address} &bull; 10.00 - 21.00 WIB
@@ -557,10 +560,10 @@ export function HeroSection() {
 
             <Link
               href="/pesan"
-              className="min-h-[48px] w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-red-700 hover:bg-red-800 text-white font-extrabold text-sm sm:text-base border-2 border-stone-900 active:scale-[0.98] transition-[transform,background-color] duration-150"
+              className="min-h-[48px] w-full max-w-md inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-red-700 hover:bg-red-800 text-white font-bold text-sm sm:text-base shadow-sm hover:-translate-y-0.5 active:scale-[0.98] transition-[transform,background-color] duration-150"
             >
               <WhatsAppIcon className="w-5 h-5 shrink-0" />
-              <span>Pesan Sekarang via WhatsApp</span>
+              <span>Pesan Sekarang</span>
             </Link>
           </motion.article>
         </div>
@@ -691,6 +694,22 @@ export function HeroSection() {
             </div>
           </div>
         </motion.div>
+      </div>
+
+      {/* 6 Snap-Stops: masing-masing tepat 1 layar di bawah sticky Navbar */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none -mt-[calc(100svh-6.25rem)] sm:-mt-[calc(100svh-6.75rem)]"
+      >
+        <div className="h-[calc(100svh-6.25rem)] sm:h-[calc(100svh-6.75rem)] snap-start" />
+        <div
+          id="bedah-sajian"
+          className="h-[calc(100svh-6.25rem)] sm:h-[calc(100svh-6.75rem)] snap-start"
+        />
+        <div className="h-[calc(100svh-6.25rem)] sm:h-[calc(100svh-6.75rem)] snap-start" />
+        <div className="h-[calc(100svh-6.25rem)] sm:h-[calc(100svh-6.75rem)] snap-start" />
+        <div className="h-[calc(100svh-6.25rem)] sm:h-[calc(100svh-6.75rem)] snap-start" />
+        <div className="h-[calc(100svh-6.25rem)] sm:h-[calc(100svh-6.75rem)] snap-start" />
       </div>
     </section>
   );

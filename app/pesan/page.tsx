@@ -32,9 +32,12 @@ export default function OrderPage() {
       <main className="flex-1 bg-[#FAF8F5]">
         <div className="animate-hero-fade-up max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <span className="inline-block animate-badge-float bg-red-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-full mb-3">
-              PEMESANAN VIA WHATSAPP
-            </span>
+            <div className="flex items-center gap-3 mb-3">
+              <span className="h-[2px] w-7 bg-red-700 shrink-0" aria-hidden="true" />
+              <span className="text-[11px] sm:text-xs font-extrabold tracking-[0.16em] uppercase text-red-700">
+                PEMESANAN VIA WHATSAPP
+              </span>
+            </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-stone-900 tracking-tight">
               Pesan Ayam Cedepe BSD
             </h1>
