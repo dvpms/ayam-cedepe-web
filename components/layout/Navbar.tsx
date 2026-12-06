@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useIsIntroLogoFlying } from '@/components/layout/IntroTransitionContext';
 import { CloseIcon, MenuBarsIcon, WhatsAppIcon } from '@/components/ui/CulinaryIcons';
 import { OUTLET_CONFIG } from '@/config/site';
 import { checkOutletOpenStatus } from '@/lib/utils';
@@ -40,6 +41,7 @@ function getServerOpenSnapshot(): boolean | null {
 
 export function Navbar({ mode = 'landing' }: NavbarProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const isIntroLogoFlying = useIsIntroLogoFlying();
   const isOutletOpen = useSyncExternalStore(
     subscribeToMinuteTick,
     getClientOpenSnapshot,
@@ -90,7 +92,12 @@ export function Navbar({ mode = 'landing' }: NavbarProps) {
       <nav aria-label="Navigasi utama" className="bg-white border-b border-stone-200 shadow-xs">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-16 py-2.5 sm:py-3.5 flex items-center justify-between gap-2.5 sm:gap-4">
           <Link href="/" className="flex items-center gap-2.5 sm:gap-3 min-w-0 min-h-[44px] rounded-xl pr-1 group">
-            <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-stone-200 bg-white overflow-hidden shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 group-hover:-rotate-6">
+            <div
+              data-navbar-logo-slot="true"
+              className={`relative w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-stone-200 bg-white overflow-hidden shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 group-hover:-rotate-6 ${
+                isIntroLogoFlying ? 'opacity-0' : 'opacity-100'
+              }`}
+            >
               <Image
                 src="/images/logo.png"
                 alt="Logo Ayam Cedepe BSD"
