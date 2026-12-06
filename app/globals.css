@@ -19,7 +19,7 @@
 html {
   scroll-behavior: smooth;
   scroll-snap-type: y proximity;
-  scroll-padding-top: 6.25rem;
+  scroll-padding-top: 4rem;
 }
 
 @media (min-width: 640px) {

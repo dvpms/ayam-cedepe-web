@@ -6,7 +6,7 @@ import { OUTLET_CONFIG } from '@/config/site';
 
 export function Footer() {
   return (
-    <footer className="snap-end bg-stone-900 text-stone-100 border-t border-stone-800">
+    <footer className="snap-end overflow-x-clip bg-stone-900 text-stone-100 border-t border-stone-800">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
         <ScrollReveal variant="fade-up" delayMs={0} className="md:col-span-5">
           <div className="flex items-center gap-3 mb-4 group">

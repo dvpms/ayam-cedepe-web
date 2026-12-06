@@ -16,7 +16,7 @@ export function FaqSection() {
   return (
     <section
       id="faq"
-      className="snap-start py-10 sm:py-12 lg:py-8 lg:min-h-[calc(100svh-6.75rem)] lg:flex lg:items-center bg-[#FAF8F5]"
+      className="snap-start overflow-x-clip py-10 sm:py-12 lg:py-8 lg:min-h-[calc(100svh-6.75rem)] lg:flex lg:items-center bg-[#FAF8F5]"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
         <ScrollReveal variant="fade-left" className="lg:col-span-4 lg:sticky lg:top-28">

@@ -277,6 +277,6 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'faq-jam-buka',
     question: 'Jam berapa outlet Ayam Cedepe BSD buka setiap harinya?',
     answer:
-      'Outlet Ayam Cedepe BSD di Ruko YC HUB beroperasi setiap hari Senin sampai Minggu, mulai pukul 10.00 hingga 21.00 WIB.',
+      'Outlet Ayam Cedepe BSD di Ruko YC HUB beroperasi setiap hari Senin sampai Jumat, mulai pukul 10.00 hingga 15.00 WIB.',
   },
 ];

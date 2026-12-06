@@ -54,7 +54,7 @@ export function Navbar({ mode = 'landing' }: NavbarProps) {
     isOutletOpen === null
       ? OUTLET_CONFIG.openingHoursText
       : isOutletOpen
-        ? 'Buka Sekarang (10.00 - 21.00 WIB)'
+        ? `Buka Sekarang (${OUTLET_CONFIG.openHour} - ${OUTLET_CONFIG.closeHour} WIB)`
         : 'Tutup (Buka 10.00 WIB)';
 
   useEffect(() => {
@@ -70,7 +70,7 @@ export function Navbar({ mode = 'landing' }: NavbarProps) {
 
   return (
     <header id="top" className="sticky top-0 z-40 w-full">
-      <div className="bg-amber-500 text-stone-100 px-3 sm:px-4 py-2 text-center text-[11px] sm:text-sm font-medium leading-snug">
+      <div className="hidden sm:block bg-amber-500 text-stone-100 px-3 sm:px-4 py-2 text-center text-[11px] sm:text-sm font-medium leading-snug">
         <span>{OUTLET_CONFIG.address}</span>
         <span className="mx-1.5 sm:mx-2 text-black">&bull;</span>
         <span className="hidden md:inline">{OUTLET_CONFIG.openingHoursText}</span>
@@ -90,7 +90,7 @@ export function Navbar({ mode = 'landing' }: NavbarProps) {
       </div>
 
       <nav aria-label="Navigasi utama" className="bg-white border-b border-stone-200 shadow-xs">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-16 py-2.5 sm:py-3.5 flex items-center justify-between gap-2.5 sm:gap-4">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-auto sm:min-h-16 py-2 sm:py-3.5 flex items-center justify-between gap-2.5 sm:gap-4">
           <Link href="/" className="flex items-center gap-2.5 sm:gap-3 min-w-0 min-h-[44px] rounded-xl pr-1 group">
             <div
               data-navbar-logo-slot="true"
@@ -146,7 +146,7 @@ export function Navbar({ mode = 'landing' }: NavbarProps) {
               )}
               <span>
                 {isOutletOpen === null
-                  ? '10.00 - 21.00 WIB'
+                  ? `${OUTLET_CONFIG.openHour} - ${OUTLET_CONFIG.closeHour} WIB`
                   : isOutletOpen
                     ? 'Buka Sekarang'
                     : 'Sedang Tutup'}

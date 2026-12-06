@@ -27,7 +27,7 @@ export function LocationSection() {
   return (
     <section
       id="lokasi"
-      className="snap-start py-10 sm:py-12 lg:py-6 lg:min-h-[calc(100svh-6.75rem)] lg:flex lg:items-center bg-white border-b border-stone-200"
+      className="snap-start overflow-x-clip py-10 sm:py-12 lg:py-6 lg:min-h-[calc(100svh-6.75rem)] lg:flex lg:items-center bg-white border-b border-stone-200"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
