@@ -282,7 +282,7 @@ function ScrollyStoryCard({
         <span className="font-mono text-xs sm:text-sm font-bold text-stone-900 tracking-tight whitespace-nowrap">
           {chapter.number} <span className="text-stone-400">/ 04</span>
         </span>
-        <span className="h-[2px] w-7 bg-red-700 shrink-0" aria-hidden="true" />
+        <span className="h-0.5 w-7 bg-red-700 shrink-0" aria-hidden="true" />
         <span className="text-[11px] sm:text-xs font-extrabold tracking-[0.16em] uppercase text-red-700">
           {chapter.badgeLabel}
         </span>
@@ -398,7 +398,7 @@ export function HeroSection() {
       className="relative bg-[#FAF8F5] border-b-2 border-stone-300"
     >
 
-      <div className="sticky top-16 sm:top-[6.75rem] h-[calc(100svh-4rem)] sm:h-[calc(100svh-6.75rem)] w-full overflow-x-clip overflow-y-clip flex items-center justify-center">
+      <div className="sticky top-16 sm:top-27 h-[calc(100svh-4rem)] sm:h-[calc(100svh-6.75rem)] w-full overflow-x-clip overflow-y-clip flex items-center justify-center">
         {/* Garis progres tipis di atas panggung sticky */}
         <motion.div
           aria-hidden="true"
@@ -414,7 +414,7 @@ export function HeroSection() {
         {/* Panggung Piring Utama (mobile: 3-baris terpusat identik dengan Pembuka; desktop: kanan-kiri) */}
         <div className="relative w-full max-w-6xl mx-auto h-full px-4 sm:px-6 flex flex-col justify-center lg:flex-row lg:items-center lg:justify-center">
           {/* Baris 1 Mobile: Spacer identik dengan slot judul Pembuka */}
-          <div aria-hidden="true" className="h-[52px] sm:h-[68px] shrink-0 lg:hidden" />
+          <div aria-hidden="true" className="h-13 sm:h-17 shrink-0 lg:hidden" />
 
           {/* Baris 2 (Mobile Atas / Desktop Tengah): Piring */}
           <div className="relative flex items-center justify-center shrink-0 mt-5 sm:mt-6 lg:mt-0">
@@ -425,7 +425,7 @@ export function HeroSection() {
                 scale: isDesktop ? desktopPlateScale : 1,
                 rotate: isDesktop ? plateRotate : 0,
               }}
-              className="relative z-10 w-[clamp(175px,29svh,min(70vw,270px))] lg:w-[400px] xl:w-[450px] aspect-square flex items-center justify-center will-change-transform"
+              className="relative z-10 w-[clamp(175px,29svh,min(70vw,270px))] lg:w-100 xl:w-112.5 aspect-square flex items-center justify-center will-change-transform"
             >
               {/* Tatakan piring bulat solid: menempel rapi di bawah piring sepanjang scroll */}
               <motion.div
@@ -480,7 +480,7 @@ export function HeroSection() {
           </div>
 
           {/* Baris 3 (Mobile Bawah Bertumpuk / Desktop lg:contents Absolut): Kartu 01-04 & Penutup */}
-          <div className="relative w-full shrink-0 grid items-start mt-10 sm:mt-11 lg:mt-0 h-[262px] sm:h-[300px] lg:h-auto lg:contents">
+          <div className="relative w-full shrink-0 grid items-start mt-10 sm:mt-11 lg:mt-0 h-65.5 sm:h-75 lg:h-auto lg:contents">
             {/* Kartu Penjelasan Babak 01 - 04 */}
             {LAYER_CHAPTERS.map((chapter) => (
               <ScrollyStoryCard
@@ -553,7 +553,7 @@ export function HeroSection() {
 
               <Link
                 href="/pesan"
-                className="min-h-[44px] sm:min-h-[48px] w-full lg:max-w-md inline-flex items-center justify-center gap-2 px-6 py-2.5 sm:py-3 rounded-xl bg-red-700 hover:bg-red-800 text-white font-bold text-sm sm:text-base shadow-sm hover:-translate-y-0.5 active:scale-[0.98] transition-[transform,background-color] duration-150"
+                className="min-h-11 sm:min-h-12 w-full lg:max-w-md inline-flex items-center justify-center gap-2 px-6 py-2.5 sm:py-3 rounded-xl bg-red-700 hover:bg-red-800 text-white font-bold text-sm sm:text-base shadow-sm hover:-translate-y-0.5 active:scale-[0.98] transition-[transform,background-color] duration-150"
               >
                 <WhatsAppIcon className="w-5 h-5 shrink-0" />
                 <span>Pesan Sekarang</span>
@@ -572,7 +572,7 @@ export function HeroSection() {
           className="absolute inset-0 z-20 flex items-center justify-center"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full flex flex-col justify-center">
-            <div className="h-[52px] sm:h-[68px] lg:h-auto flex items-center justify-center lg:block text-center max-w-4xl mx-auto mb-0 lg:mb-4">
+            <div className="h-13 sm:h-17 lg:h-auto flex items-center justify-center lg:block text-center max-w-4xl mx-auto mb-0 lg:mb-4">
               <h1 className="text-2xl sm:text-4xl lg:text-[2.5rem] xl:text-[2.75rem] font-extrabold tracking-tight text-stone-900 leading-[1.08]">
                 Jagonya{' '}
                 <span className="text-red-700">Ayam Goreng Bawang</span>{' '}
@@ -612,7 +612,7 @@ export function HeroSection() {
                     href={OUTLET_CONFIG.googleMapsShortUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 min-h-[44px] hover:text-red-700 transition-colors"
+                    className="inline-flex items-center gap-1.5 min-h-11 hover:text-red-700 transition-colors"
                   >
                     <MapPinIcon className="w-4 h-4 text-red-700 shrink-0" />
                     <span>{OUTLET_CONFIG.address}</span>
@@ -621,7 +621,7 @@ export function HeroSection() {
                     href={OUTLET_CONFIG.instagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 min-h-[44px] hover:text-red-700 transition-colors"
+                    className="inline-flex items-center gap-1.5 min-h-11 hover:text-red-700 transition-colors"
                   >
                     <InstagramIcon className="w-4 h-4 text-red-700 shrink-0" />
                     <span>{OUTLET_CONFIG.instagramHandle}</span>
@@ -632,11 +632,11 @@ export function HeroSection() {
               {/* Ruang Tengah untuk Piring (identik dengan Baris 2 Panggung Utama) */}
               <div
                 aria-hidden="true"
-                className="mt-5 sm:mt-6 lg:mt-0 h-[clamp(175px,29svh,min(70vw,270px))] lg:col-span-6 lg:h-[440px] xl:h-[480px] pointer-events-none"
+                className="mt-5 sm:mt-6 lg:mt-0 h-[clamp(175px,29svh,min(70vw,270px))] lg:col-span-6 lg:h-110 xl:h-120 pointer-events-none"
               />
 
               {/* Kolom Kanan Desktop / Baris 3 Mobile: Pilihan Paket & CTA */}
-              <div className="mt-10 sm:mt-11 lg:mt-0 w-full h-[262px] sm:h-[300px] lg:h-auto pt-3 lg:pt-0 lg:col-span-3 flex flex-col items-start justify-start shrink-0">
+              <div className="mt-10 sm:mt-11 lg:mt-0 w-full h-65.5 sm:h-75 lg:h-auto pt-3 lg:pt-0 lg:col-span-3 flex flex-col items-start justify-start shrink-0">
                 <span className="text-[11px] font-extrabold tracking-widest uppercase text-red-700 mb-1 lg:mb-2">
                   Pilihan Paket
                 </span>
@@ -672,7 +672,7 @@ export function HeroSection() {
                 <div className="w-full grid grid-cols-2 lg:flex lg:flex-col gap-2">
                   <Link
                     href="/pesan"
-                    className="min-h-[44px] sm:min-h-[48px] w-full inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-red-700 hover:bg-red-800 text-white font-bold text-xs sm:text-base shadow-sm active:scale-[0.97] transition-[transform,background-color] duration-150"
+                    className="min-h-11 sm:min-h-12 w-full inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-red-700 hover:bg-red-800 text-white font-bold text-xs sm:text-base shadow-sm active:scale-[0.97] transition-[transform,background-color] duration-150"
                   >
                     <WhatsAppIcon className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                     <span className="sm:hidden">Pesan</span>
@@ -680,7 +680,7 @@ export function HeroSection() {
                   </Link>
                   <Link
                     href="/pesan"
-                    className="min-h-[44px] sm:min-h-[48px] w-full inline-flex items-center justify-center px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-white hover:bg-red-700 text-red-700 hover:text-white font-bold text-xs sm:text-sm border-2 border-red-700 active:scale-[0.97] transition-[transform,background-color,color] duration-150"
+                    className="min-h-11 sm:min-h-12 w-full inline-flex items-center justify-center px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-white hover:bg-red-700 text-red-700 hover:text-white font-bold text-xs sm:text-sm border-2 border-red-700 active:scale-[0.97] transition-[transform,background-color,color] duration-150"
                   >
                     <span className="sm:hidden">Lihat Menu</span>
                     <span className="hidden sm:inline">Lihat Menu &amp; Harga</span>

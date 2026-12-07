@@ -46,7 +46,7 @@ export const MENU_ITEMS: MenuItem[] = [
     description: 'Nasi putih hangat, ayam goreng bumbu bawang yang renyah dan gurih, kremesan, serta sambal bawang ulek segar.',
     inclusions: ['Nasi putih hangat', 'Ayam goreng bawang special', 'Sambal bawang ulek'],
     spicyLevel: 2,
-    imageSrc: '/images/ayam-goreng-bawang-hero.jpg',
+    imageSrc: '/images/menu/paket-cedepe.jpg',
     imageAlt: 'Paket Cedepe berisi nasi putih, ayam goreng bawang special, kremesan, dan sambal bawang',
   },
   {
@@ -79,7 +79,7 @@ export const MENU_ITEMS: MenuItem[] = [
     badge: 'FAVORIT',
     description: 'Ayam goreng berbumbu bawang yang meresap hingga ke tulang, bertabur kremes renyah dan bawang goreng utuh.',
     spicyLevel: 0,
-    imageSrc: '/images/ayam-goreng-bawang-hero.jpg',
+    imageSrc: '/images/menu/ayam-goreng-bawang.jpg',
     imageAlt: 'Ayam goreng bawang special Ayam Cedepe bertabur kremes gurih dan bawang goreng utuh',
   },
   {
@@ -92,7 +92,7 @@ export const MENU_ITEMS: MenuItem[] = [
     badge: 'RENYAH',
     description: 'Kulit ayam goreng garing berbumbu bawang gurih, cocok sebagai camilan maupun teman makan nasi.',
     spicyLevel: 0,
-    imageSrc: '/images/brosur-menu.png',
+    imageSrc: '/images/menu/kulit-goreng-bawang.jpg',
     imageAlt: 'Kulit goreng bawang renyah khas Ayam Cedepe BSD',
   },
   {
@@ -104,7 +104,7 @@ export const MENU_ITEMS: MenuItem[] = [
     isPackage: false,
     description: 'Tempe iris digoreng garing dengan bumbu bawang asin gurih.',
     spicyLevel: 0,
-    imageSrc: '/images/brosur-menu.png',
+    imageSrc: '/images/menu/tempe-goreng-bawang.jpg',
     imageAlt: 'Tempe goreng bawang renyah khas Ayam Cedepe',
   },
   {
@@ -116,7 +116,7 @@ export const MENU_ITEMS: MenuItem[] = [
     isPackage: false,
     description: 'Tahu kuning lembut di dalam, garing di luar dengan aroma bawang goreng.',
     spicyLevel: 0,
-    imageSrc: '/images/brosur-menu.png',
+    imageSrc: '/images/menu/tahu-goreng-bawang.jpg',
     imageAlt: 'Tahu goreng bawang kuning lembut khas Ayam Cedepe',
   },
   {
@@ -128,7 +128,7 @@ export const MENU_ITEMS: MenuItem[] = [
     isPackage: false,
     description: 'Kol segar digoreng hingga manis kecokelatan dan gurih minyak bawang.',
     spicyLevel: 0,
-    imageSrc: '/images/brosur-menu.png',
+    imageSrc: '/images/menu/kol-goreng-bawang.jpg',
     imageAlt: 'Kol goreng bawang manis gurih khas Ayam Cedepe',
   },
   {
@@ -140,7 +140,7 @@ export const MENU_ITEMS: MenuItem[] = [
     isPackage: false,
     description: 'Kerupuk renyah rasa bawang yang gurih sebagai teman makan sambal.',
     spicyLevel: 0,
-    imageSrc: '/images/brosur-menu.png',
+    imageSrc: '/images/menu/kerupuk-bawang.jpg',
     imageAlt: 'Kerupuk bawang renyah Ayam Cedepe',
   },
   {
@@ -152,7 +152,7 @@ export const MENU_ITEMS: MenuItem[] = [
     isPackage: false,
     description: 'Sambal bawang ulek kasar dari cabai rawit merah segar yang disiram minyak bawang panas.',
     spicyLevel: 3,
-    imageSrc: '/images/ayam-goreng-bawang-hero.jpg',
+    imageSrc: '/images/menu/sambal-bawang.jpg',
     imageAlt: 'Sambal bawang ulek pedas segar khas Ayam Cedepe',
   },
   {
@@ -165,7 +165,7 @@ export const MENU_ITEMS: MenuItem[] = [
     badge: 'SPESIAL',
     description: 'Sambal bawang pedas nendang dipadukan potongan pete segar pilihan untuk pencinta aroma khas.',
     spicyLevel: 3,
-    imageSrc: '/images/ayam-goreng-bawang-hero.jpg',
+    imageSrc: '/images/menu/sambal-bawang.jpg',
     imageAlt: 'Sambal bawang pete pedas khas Ayam Cedepe BSD',
   },
   {
@@ -177,7 +177,7 @@ export const MENU_ITEMS: MenuItem[] = [
     isPackage: false,
     description: 'Nasi putih hangat pulen porsi pas untuk menampung kremesan dan sambal bawang.',
     spicyLevel: 0,
-    imageSrc: '/images/ayam-goreng-bawang-hero.jpg',
+    imageSrc: '/images/menu/nasi-putih.jpg',
     imageAlt: 'Nasi putih hangat pulen Ayam Cedepe',
   },
 ];

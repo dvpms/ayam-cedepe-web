@@ -18,8 +18,11 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-snap-type: y proximity;
   scroll-padding-top: 4rem;
+}
+
+html:has(#hero) {
+  scroll-snap-type: y proximity;
 }
 
 @media (min-width: 640px) {

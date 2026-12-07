@@ -21,7 +21,7 @@ export function FaqSection() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
         <ScrollReveal variant="fade-left" className="lg:col-span-4 lg:sticky lg:top-28">
           <div className="flex items-center gap-3 mb-2.5">
-            <span className="h-[2px] w-7 bg-red-700 shrink-0" aria-hidden="true" />
+            <span className="h-0.5 w-7 bg-red-700 shrink-0" aria-hidden="true" />
             <span className="text-[11px] sm:text-xs font-extrabold tracking-[0.16em] uppercase text-red-700">
               INFORMASI PELANGGAN
             </span>
@@ -37,7 +37,7 @@ export function FaqSection() {
             href={`https://wa.me/${OUTLET_CONFIG.whatsappNumber}?text=${encodeURIComponent('Halo Ayam Cedepe BSD, saya ingin bertanya tentang menu dan pemesanan.')}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] text-white font-bold text-sm transition-[transform,background-color] duration-200"
+            className="min-h-12 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] text-white font-bold text-sm transition-[transform,background-color] duration-200"
           >
             <WhatsAppIcon className="w-4 h-4 shrink-0" />
             <span>Tanya Admin</span>
@@ -56,7 +56,7 @@ export function FaqSection() {
                       aria-expanded={isOpen}
                       aria-controls={`answer-${item.id}`}
                       onClick={() => toggleItem(item.id)}
-                      className={`w-full min-h-[48px] px-4 sm:px-5 py-3 text-left flex items-center justify-between gap-4 text-sm sm:text-base font-bold transition-colors duration-200 cursor-pointer ${
+                      className={`w-full min-h-12 px-4 sm:px-5 py-3 text-left flex items-center justify-between gap-4 text-sm sm:text-base font-bold transition-colors duration-200 cursor-pointer ${
                         isOpen ? 'bg-red-700 text-white' : 'bg-white text-stone-900 hover:bg-stone-50'
                       }`}
                     >

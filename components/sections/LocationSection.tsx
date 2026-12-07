@@ -35,7 +35,7 @@ export function LocationSection() {
             <div className="w-full bg-[#FAF8F5] border border-stone-200 rounded-3xl p-5 sm:p-6 flex flex-col justify-between shadow-sm">
               <div>
                 <div className="flex items-center gap-3 mb-2">
-                  <span className="h-[2px] w-7 bg-red-700 shrink-0" aria-hidden="true" />
+                  <span className="h-0.5 w-7 bg-red-700 shrink-0" aria-hidden="true" />
                   <span className="text-[11px] sm:text-xs font-extrabold tracking-[0.16em] uppercase text-red-700">
                     KUNJUNGI OUTLET KAMI
                   </span>
@@ -104,7 +104,7 @@ export function LocationSection() {
                   href={OUTLET_CONFIG.googleMapsShortUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-700 hover:bg-red-800 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] text-white font-bold text-sm transition-[transform,background-color] duration-200"
+                  className="min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-700 hover:bg-red-800 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] text-white font-bold text-sm transition-[transform,background-color] duration-200"
                 >
                   <MapPinIcon className="w-4 h-4 shrink-0" />
                   <span>Buka Google Maps</span>
@@ -112,7 +112,7 @@ export function LocationSection() {
                 <button
                   type="button"
                   onClick={handleCopyAddress}
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-stone-100 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] text-stone-900 font-bold text-sm border-2 border-stone-200 cursor-pointer transition-[transform,background-color] duration-200"
+                  className="min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-stone-100 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] text-stone-900 font-bold text-sm border-2 border-stone-200 cursor-pointer transition-[transform,background-color] duration-200"
                 >
                   <CopyIcon className="w-4 h-4 shrink-0" />
                   <span>Salin Alamat</span>
@@ -126,7 +126,7 @@ export function LocationSection() {
             delayMs={120}
             className="lg:col-span-7 flex flex-col"
           >
-            <div className="relative flex-1 min-h-[280px] sm:min-h-[340px] lg:min-h-[380px] bg-stone-100 border border-stone-200 rounded-3xl overflow-hidden shadow-sm">
+            <div className="relative flex-1 min-h-70 sm:min-h-85 lg:min-h-95 bg-stone-100 border border-stone-200 rounded-3xl overflow-hidden shadow-sm">
               {!isMapLoaded && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#FAF8F5]">
                   <p className="text-lg font-bold text-stone-900 mb-1.5">
@@ -139,7 +139,7 @@ export function LocationSection() {
                     href={OUTLET_CONFIG.googleMapsShortUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[44px] inline-flex items-center px-4 py-2 rounded-xl bg-red-700 text-white text-xs font-bold"
+                    className="min-h-11 inline-flex items-center px-4 py-2 rounded-xl bg-red-700 text-white text-xs font-bold"
                   >
                     Buka Langsung di Google Maps
                   </a>
@@ -151,7 +151,7 @@ export function LocationSection() {
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
                 onLoad={() => setIsMapLoaded(true)}
-                className="relative z-10 w-full h-full min-h-[280px] sm:min-h-[340px] lg:min-h-[380px] border-0"
+                className="relative z-10 w-full h-full min-h-70 sm:min-h-85 lg:min-h-95 border-0"
                 allowFullScreen
               />
             </div>

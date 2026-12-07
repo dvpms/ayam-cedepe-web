@@ -23,7 +23,7 @@ export function SignatureSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           <ScrollReveal variant="fade-left" delayMs={80} className="lg:col-span-5">
             <div className="group bg-[#FAF8F5] border border-stone-200 rounded-3xl p-4 shadow-sm hover:shadow-md transition-[box-shadow,transform] duration-300">
-              <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-stone-900 mb-4">
+              <div className="relative aspect-4/3 w-full rounded-2xl overflow-hidden bg-stone-900 mb-4">
                 <Image
                   src="/images/ayam-goreng-bawang-hero.jpg"
                   alt="Hidangan lengkap Ayam Goreng Bawang Special Ayam Cedepe BSD dengan kremes gurih, bawang utuh goreng, tahu, tempe, dan sambal bawang"
@@ -43,7 +43,7 @@ export function SignatureSection() {
                 </div>
                 <Link
                   href="/pesan"
-                  className="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] text-white text-xs font-bold shrink-0 transition-[transform,background-color] duration-200"
+                  className="min-h-11 inline-flex items-center justify-center px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] text-white text-xs font-bold shrink-0 transition-[transform,background-color] duration-200"
                 >
                   Pesan Sekarang
                 </Link>
