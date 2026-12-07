@@ -26,6 +26,6 @@ export function checkOutletOpenStatus(date: Date = new Date()): {
   const isOpen = hour >= OUTLET_CONFIG.openHour && hour < OUTLET_CONFIG.closeHour;
   return {
     isOpen,
-    label: isOpen ? 'Buka Sekarang (10.00 - 21.00 WIB)' : 'Tutup (Buka 10.00 WIB)',
+    label: isOpen ? `Buka Sekarang (${OUTLET_CONFIG.openHour}.00 - ${OUTLET_CONFIG.closeHour}.00 WIB)` : 'Tutup (Buka 10.00 WIB)',
   };
 }

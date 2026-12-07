@@ -1,18 +1,21 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ChiliFlameIcon,
+  MapPinIcon,
   MinusIcon,
   PlusIcon,
   ReceiptIcon,
   SearchIcon,
   WhatsAppIcon,
 } from '@/components/ui/CulinaryIcons';
-import { MENU_CATEGORIES, MENU_ITEMS, ORDER_PRESETS, OUTLET_CONFIG } from '@/config/site';
+import { DeliveryMapModal } from '@/components/order/DeliveryMapModal';
+import { MENU_CATEGORIES, MENU_ITEMS, OUTLET_CONFIG } from '@/config/site';
 import { confirmResetOrder, confirmWhatsAppOrder, showSolidToast } from '@/lib/alerts';
+import { formatDistanceKm } from '@/lib/geo';
 import { formatRupiah } from '@/lib/utils';
 import {
   buildWhatsAppOrderMessage,
@@ -20,12 +23,12 @@ import {
   calculateOrderTotal,
   type SelectedOrderLine,
 } from '@/lib/whatsapp';
-import type { OrderType } from '@/types/menu';
+import type { DeliveryDetails, DeliveryLocation, OrderType } from '@/types/menu';
 
-const ORDER_TYPES: OrderType[] = [
-  'Makan di Tempat (Dine-in)',
-  'Bungkus / Ambil Sendiri',
-  'Pesan Antar (Ojek Online)',
+const ORDER_TYPE_OPTIONS: { value: OrderType; label: string }[] = [
+  { value: 'Take Away', label: 'Take Away' },
+  { value: 'Dine-in', label: 'Dine-in' },
+  { value: 'Delivery', label: 'Delivery' },
 ];
 
 function buildInitialQuantities(preselectedMenuId: string | null): Record<string, number> {
@@ -34,29 +37,53 @@ function buildInitialQuantities(preselectedMenuId: string | null): Record<string
   return exists ? { [preselectedMenuId]: 1 } : {};
 }
 
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
 function buildOrderPreviewHtml(
   lines: SelectedOrderLine[],
   customerName: string,
   orderType: OrderType,
   total: number,
+  delivery?: DeliveryDetails | null,
 ): string {
   const rows = lines
     .map(
       (line) =>
-        `<div class="flex justify-between py-1 border-b border-stone-200"><span>${line.item.name} x${line.quantity}</span><span>${formatRupiah(line.item.price * line.quantity)}</span></div>`,
+        `<div class="flex justify-between py-1 border-b border-stone-200"><span>${escapeHtml(line.item.name)} x${line.quantity}</span><span>${formatRupiah(line.item.price * line.quantity)}</span></div>`,
     )
     .join('');
 
+  const deliveryHtml =
+    orderType === 'Delivery' && delivery
+      ? `
+        <div class="mt-2.5 p-3 bg-white border border-stone-200 rounded-xl text-xs space-y-1">
+          <p class="font-bold text-stone-900">Alamat Pengantaran (${formatDistanceKm(delivery.location.distanceKm)}):</p>
+          <p class="text-stone-700">${escapeHtml(delivery.location.address)}</p>
+          <p class="text-stone-700"><span class="font-semibold">Patokan:</span> ${escapeHtml(delivery.addressDetail)}</p>
+          ${delivery.recipientPhone?.trim() ? `<p class="text-stone-700"><span class="font-semibold">HP Penerima:</span> ${escapeHtml(delivery.recipientPhone.trim())}</p>` : ''}
+          <p class="text-stone-500 pt-1 border-t border-stone-200">Titik Google Maps ikut terkirim ke WA. Ongkir dicek admin.</p>
+        </div>
+      `
+      : '';
+
   return `
     <div class="text-left text-sm text-stone-800">
-      <p class="mb-2 font-bold">Pemesan: ${customerName} (${orderType})</p>
+      <p class="mb-2 font-bold">Pemesan: ${escapeHtml(customerName)} (${escapeHtml(orderType)})</p>
       <div class="p-3.5 bg-[#FAF8F5] border border-stone-200 rounded-xl font-mono text-xs">
         ${rows}
         <div class="flex justify-between pt-2.5 mt-1.5 font-extrabold text-sm text-red-700">
-          <span>TOTAL ESTIMASI</span>
+          <span>TOTAL Pesanan</span>
           <span>${formatRupiah(total)}</span>
         </div>
       </div>
+      ${deliveryHtml}
     </div>
   `;
 }
@@ -71,7 +98,11 @@ export function OrderPageClient() {
   const [selectedCategory, setSelectedCategory] = useState<'semua' | 'lauk' | 'sambal' | 'pelengkap'>('semua');
   const [searchQuery, setSearchQuery] = useState('');
   const [customerName, setCustomerName] = useState('');
-  const [orderType, setOrderType] = useState<OrderType>('Bungkus / Ambil Sendiri');
+  const [orderType, setOrderType] = useState<OrderType>('Take Away');
+  const [deliveryLocation, setDeliveryLocation] = useState<DeliveryLocation | null>(null);
+  const [addressDetail, setAddressDetail] = useState('');
+  const [recipientPhone, setRecipientPhone] = useState('');
+  const [isMapModalOpen, setIsMapModalOpen] = useState(false);
   const [notes, setNotes] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -95,14 +126,12 @@ export function OrderPageClient() {
     });
   };
 
-  const applyPreset = (items: { menuId: string; quantity: number }[], label: string) => {
-    const nextState: Record<string, number> = {};
-    for (const item of items) {
-      nextState[item.menuId] = item.quantity;
-    }
-    setQuantities(nextState);
-    setErrorMessage(null);
-    showSolidToast(`Paket "${label}" dipilih`, 'info');
+  const removeMenu = (menuId: string) => {
+    setQuantities((prev) => {
+      const next = { ...prev };
+      delete next[menuId];
+      return next;
+    });
   };
 
   const clearOrder = () => {
@@ -137,19 +166,51 @@ export function OrderPageClient() {
     setErrorMessage(null);
 
     if (selectedLines.length === 0) {
-      setErrorMessage('Belum ada menu yang dipilih. Pilih minimal 1 menu sebelum mengirim ke WhatsApp.');
+      setErrorMessage('Pilih minimal 1 menu terlebih dahulu.');
       return;
     }
 
     if (!customerName.trim()) {
-      setErrorMessage('Mohon isi nama pemesan agar admin outlet mudah memproses pesanan Anda.');
+      setErrorMessage('Mohon isi nama pemesan.');
       return;
     }
 
+    if (orderType === 'Delivery') {
+      if (!deliveryLocation) {
+        setErrorMessage('Mohon pilih titik lokasi di peta terlebih dahulu.');
+        return;
+      }
+      if (!addressDetail.trim()) {
+        setErrorMessage('Mohon isi detail alamat atau patokan pengantaran.');
+        return;
+      }
+    }
+
+    const deliveryDetails: DeliveryDetails | null =
+      orderType === 'Delivery' && deliveryLocation
+        ? {
+            location: deliveryLocation,
+            addressDetail: addressDetail.trim(),
+            recipientPhone: recipientPhone.trim() || undefined,
+          }
+        : null;
+
     setIsSubmitting(true);
-    const waMessage = buildWhatsAppOrderMessage(selectedLines, customerName, orderType, notes);
+    const waMessage = buildWhatsAppOrderMessage(
+      selectedLines,
+      customerName,
+      orderType,
+      notes,
+      deliveryDetails,
+    );
     const waUrl = buildWhatsAppUrl(OUTLET_CONFIG.whatsappNumber, waMessage);
-    const previewHtml = buildOrderPreviewHtml(selectedLines, customerName.trim(), orderType, totalAmount);
+    const previewHtml = buildOrderPreviewHtml(
+      selectedLines,
+      customerName.trim(),
+      orderType,
+      totalAmount,
+      deliveryDetails,
+    );
 
     setTimeout(() => {
       setIsSubmitting(false);
@@ -161,120 +222,141 @@ export function OrderPageClient() {
   };
 
   return (
-    <div className="pb-28 lg:pb-16">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        {/* Pilihan Paket Cepat */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
-          {ORDER_PRESETS.map((preset, idx) => (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => applyPreset(preset.items, preset.label)}
-              style={{ animationDelay: `${idx * 70}ms` }}
-              className="animate-hero-fade-up min-h-[56px] text-left bg-white hover:bg-amber-400 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] text-stone-900 border border-stone-200 hover:border-amber-500 rounded-2xl p-4 shadow-xs hover:shadow-md cursor-pointer transition-[transform,background-color,border-color,box-shadow] duration-200"
-            >
-              <span className="block text-sm font-bold text-stone-900">{preset.label}</span>
-              <span className="block text-xs font-medium text-stone-600 mt-0.5">
-                {preset.subtitle}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <div className="pt-6 sm:pt-8 pb-28 lg:pb-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-start">
           {/* Kolom Kiri: Pemilihan Menu */}
-          <div className="lg:col-span-7 space-y-8">
-            {/* Paket Utama */}
+          <div className="lg:col-span-8 space-y-7 sm:space-y-10">
+            {/* 01 — Menu Paket */}
             <section aria-labelledby="heading-paket-order">
-              <h2 id="heading-paket-order" className="text-xl font-extrabold text-stone-900 mb-4">
-                1. Pilih Menu Paket
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {packageMenus.map((pkg, idx) => {
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex items-center justify-center bg-red-700 text-white font-mono text-xs font-extrabold px-2.5 py-1 rounded-full">
+                    01
+                  </span>
+                  <h2
+                    id="heading-paket-order"
+                    className="text-lg sm:text-xl font-extrabold text-stone-900"
+                  >
+                    Menu Paket
+                  </h2>
+                </div>
+                <span className="text-xs font-medium text-stone-600">
+                  Sudah termasuk nasi &amp; sambal
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                {packageMenus.map((pkg) => {
                   const qty = quantities[pkg.id] ?? 0;
+                  const isSpecial = pkg.id === 'paket-special';
                   return (
                     <div
                       key={pkg.id}
-                      style={{ animationDelay: `${140 + idx * 80}ms` }}
-                      className={`animate-hero-fade-up bg-white rounded-2xl p-5 flex flex-col justify-between shadow-xs hover:shadow-md hover:-translate-y-1 transition-[transform,border-color,box-shadow] duration-200 border ${
-                        qty > 0 ? 'border-2 border-red-700' : 'border-stone-200'
+                      data-package-id={pkg.id}
+                      className={`bg-white rounded-xl sm:rounded-2xl overflow-hidden flex flex-row sm:flex-col border-2 transition-colors duration-150 ${
+                        qty > 0 ? 'border-red-700' : 'border-stone-200 hover:border-red-700'
                       }`}
                     >
-                      <div>
-                        <div className="flex items-start justify-between gap-2 mb-2">
-                          <h3 className="text-lg font-extrabold text-stone-900">{pkg.name}</h3>
-                          <span className="font-mono text-base font-extrabold text-red-700 shrink-0">
-                            {pkg.priceLabel}
-                          </span>
-                        </div>
-                        <p className="text-xs text-stone-600 mb-4 leading-relaxed">
-                          {pkg.inclusions?.join(' + ')}
-                        </p>
+                      <div className="relative w-28 shrink-0 sm:w-full sm:aspect-16/10 bg-stone-100 overflow-hidden border-r sm:border-r-0 sm:border-b border-stone-200">
+                        <Image
+                          src={pkg.imageSrc}
+                          alt={pkg.imageAlt}
+                          fill
+                          sizes="(max-width: 640px) 112px, 420px"
+                          className="object-cover"
+                          priority
+                        />
                       </div>
 
-                      {qty === 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => incrementMenu(pkg.id)}
-                          className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 active:scale-[0.97] text-white text-sm font-bold cursor-pointer transition-[transform,background-color] duration-150"
-                        >
-                          <PlusIcon className="w-4 h-4" />
-                          <span>Tambah Paket</span>
-                        </button>
-                      ) : (
-                        <div className="flex items-center justify-between gap-2 bg-[#FAF8F5] border border-stone-200 rounded-xl p-1">
-                          <button
-                            type="button"
-                            onClick={() => decrementMenu(pkg.id)}
-                            aria-label={`Kurangi ${pkg.name}`}
-                            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg bg-stone-900 hover:bg-red-700 active:scale-90 text-white cursor-pointer transition-[transform,background-color] duration-150"
-                          >
-                            <MinusIcon className="w-4 h-4" />
-                          </button>
-                          <motion.span
-                            key={qty}
-                            initial={{ scale: 0.78 }}
-                            animate={{ scale: 1 }}
-                            transition={{ type: 'spring', stiffness: 460, damping: 20 }}
-                            className="font-mono text-sm font-bold text-stone-900 tabular-nums"
-                          >
-                            {qty} porsi
-                          </motion.span>
+                      <div className="p-3 sm:p-5 flex-1 min-w-0 flex flex-col justify-between gap-2.5 sm:gap-4">
+                        <div>
+                          <div className="flex items-baseline justify-between gap-1.5 sm:gap-2">
+                            <h3 className="text-sm sm:text-lg font-extrabold text-stone-900">
+                              {pkg.name}
+                            </h3>
+                            <span className="font-mono text-sm sm:text-lg font-extrabold text-red-700 whitespace-nowrap shrink-0 tabular-nums">
+                              {formatRupiah(pkg.price)}
+                            </span>
+                          </div>
+                          <p className="text-[11px] sm:text-xs text-stone-600 mt-1 sm:mt-1.5 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
+                            {pkg.inclusions?.join(' · ')}
+                          </p>
+                        </div>
+
+                        {qty === 0 ? (
                           <button
                             type="button"
                             onClick={() => incrementMenu(pkg.id)}
-                            aria-label={`Tambah ${pkg.name}`}
-                            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg bg-red-700 hover:bg-red-800 active:scale-90 text-white cursor-pointer transition-[transform,background-color] duration-150"
+                            className={`min-h-9 sm:min-h-11 w-full inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer active:scale-[0.98] transition-[transform,background-color,color] duration-150 ${
+                              isSpecial
+                                ? 'bg-red-700 hover:bg-red-800 text-white border-2 border-red-700'
+                                : 'bg-white hover:bg-red-700 text-red-700 hover:text-white border-2 border-red-700'
+                            }`}
                           >
-                            <PlusIcon className="w-4 h-4" />
+                            <PlusIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                            <span>Tambah Paket</span>
                           </button>
-                        </div>
-                      )}
+                        ) : (
+                          <div className="flex items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => decrementMenu(pkg.id)}
+                              aria-label={`Kurangi ${pkg.name}`}
+                              className="min-w-9 min-h-9 sm:min-w-11 sm:min-h-11 inline-flex items-center justify-center rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-900 border-2 border-stone-300 cursor-pointer transition-[transform,background-color] duration-150"
+                            >
+                              <MinusIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                            </button>
+                            <motion.span
+                              key={qty}
+                              initial={{ scale: 0.85 }}
+                              animate={{ scale: 1 }}
+                              transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                              className="font-mono text-xs sm:text-sm font-extrabold text-stone-900 tabular-nums"
+                            >
+                              {qty} porsi
+                            </motion.span>
+                            <button
+                              type="button"
+                              onClick={() => incrementMenu(pkg.id)}
+                              aria-label={`Tambah ${pkg.name}`}
+                              className="min-w-9 min-h-9 sm:min-w-11 sm:min-h-11 inline-flex items-center justify-center rounded-xl bg-red-700 hover:bg-red-800 active:scale-95 text-white cursor-pointer transition-[transform,background-color] duration-150"
+                            >
+                              <PlusIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
               </div>
             </section>
 
-            {/* Menu Tambahan */}
-            <section
-              aria-labelledby="heading-tambahan-order"
-              style={{ animationDelay: '220ms' }}
-              className="animate-hero-fade-up bg-white border border-stone-200 rounded-3xl p-5 sm:p-6 shadow-xs"
-            >
+            {/* 02 — Menu Tambahan & Sambal (2-Column Illustrated Cards) */}
+            <section aria-labelledby="heading-tambahan-order">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                <h2 id="heading-tambahan-order" className="text-xl font-extrabold text-stone-900">
-                  2. Menu Tambahan &amp; Sambal
-                </h2>
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex items-center justify-center bg-red-700 text-white font-mono text-xs font-extrabold px-2.5 py-1 rounded-full">
+                    02
+                  </span>
+                  <h2
+                    id="heading-tambahan-order"
+                    className="text-lg sm:text-xl font-extrabold text-stone-900"
+                  >
+                    Menu Tambahan &amp; Sambal
+                  </h2>
+                </div>
+
                 <div className="relative">
-                  <SearchIcon className="w-4 h-4 text-stone-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <SearchIcon className="w-4 h-4 text-stone-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari menu..."
+                    placeholder="Cari menu tambahan..."
                     aria-label="Cari menu tambahan"
-                    className="w-full sm:w-56 min-h-[44px] pl-9 pr-3 rounded-xl bg-white border-2 border-stone-200 focus:border-red-700 text-sm text-stone-900 placeholder:text-stone-400"
+                    className="w-full sm:w-56 min-h-11 pl-10 pr-3 rounded-xl bg-white border-2 border-stone-300 focus:border-red-700 text-sm text-stone-900 placeholder:text-stone-400 transition-colors"
                   />
                 </div>
               </div>
@@ -288,17 +370,17 @@ export function OrderPageClient() {
                       type="button"
                       onClick={() => setSelectedCategory(cat.id)}
                       aria-pressed={isActive}
-                      className={`relative overflow-hidden min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold border hover:-translate-y-0.5 active:scale-95 transition-[transform,color,border-color] duration-200 cursor-pointer ${
+                      className={`relative overflow-hidden min-h-10 px-3.5 py-2 rounded-xl text-xs font-bold border-2 active:scale-95 transition-[transform,color,border-color] duration-150 cursor-pointer ${
                         isActive
-                          ? 'bg-[#FAF8F5] text-white border-stone-900'
-                          : 'bg-[#FAF8F5] text-stone-700 border-stone-200 hover:bg-stone-100'
+                          ? 'bg-red-700 text-white border-red-700'
+                          : 'bg-white text-stone-700 border-stone-200 hover:border-red-700 hover:text-red-700'
                       }`}
                     >
                       {isActive && (
                         <motion.span
                           layoutId="orderCategoryPill"
                           transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                          className="absolute inset-0 bg-stone-900"
+                          className="absolute inset-0 bg-red-700"
                           aria-hidden="true"
                         />
                       )}
@@ -309,13 +391,8 @@ export function OrderPageClient() {
               </div>
 
               {filteredAddOns.length === 0 ? (
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-                  className="bg-[#FAF8F5] border border-stone-200 rounded-2xl p-6 text-center"
-                >
-                  <p className="font-bold text-stone-900 mb-1">
+                <div className="bg-white border-2 border-stone-200 rounded-2xl py-8 px-4 text-center">
+                  <p className="font-bold text-stone-900 mb-3">
                     Menu &ldquo;{searchQuery}&rdquo; tidak ditemukan
                   </p>
                   <button
@@ -324,13 +401,13 @@ export function OrderPageClient() {
                       setSearchQuery('');
                       setSelectedCategory('semua');
                     }}
-                    className="mt-2 min-h-[44px] px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 active:scale-95 text-white text-xs font-bold cursor-pointer transition-[transform,background-color] duration-150"
+                    className="min-h-10 px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 active:scale-95 text-white text-xs font-bold cursor-pointer transition-[transform,background-color] duration-150"
                   >
                     Tampilkan Semua Menu
                   </button>
-                </motion.div>
+                </div>
               ) : (
-                <div className="divide-y divide-stone-200">
+                <div className="grid grid-cols-2 gap-2.5 md:gap-3.5">
                   <AnimatePresence mode="popLayout">
                     {filteredAddOns.map((item) => {
                       const qty = quantities[item.id] ?? 0;
@@ -338,60 +415,103 @@ export function OrderPageClient() {
                         <motion.div
                           layout
                           key={item.id}
-                          initial={{ opacity: 0, y: 10 }}
+                          data-menu-card="addon"
+                          initial={{ opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, scale: 0.96 }}
-                          transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-                          className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                          exit={{ opacity: 0, scale: 0.97 }}
+                          transition={{ type: 'spring', stiffness: 340, damping: 28 }}
+                          className={`bg-white rounded-xl md:rounded-2xl p-2.5 md:p-3.5 border-2 flex flex-col md:flex-row md:items-stretch gap-2 md:gap-3.5 transition-colors duration-150 ${
+                            qty > 0 ? 'border-red-700' : 'border-stone-200 hover:border-amber-500'
+                          }`}
                         >
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm sm:text-base font-bold text-stone-900">
-                                {item.name}
-                              </span>
-                              {Boolean(item.spicyLevel && item.spicyLevel > 0) && (
-                                <span className="inline-flex items-center gap-1 bg-amber-400 text-stone-950 text-[11px] font-bold px-2 py-0.5 rounded-full">
-                                  <ChiliFlameIcon className="w-3 h-3 text-red-700 animate-chili-wiggle" />
-                                  <span>Pedas</span>
+                          <div className="relative w-full aspect-4/3 md:w-24 md:h-24 md:aspect-auto rounded-lg md:rounded-xl overflow-hidden bg-[#F3ECE2] border border-stone-200 shrink-0 md:self-center">
+                            {item.imageSrc ? (
+                              <Image
+                                src={item.imageSrc}
+                                alt={item.imageAlt}
+                                fill
+                                sizes="(max-width: 768px) 46vw, 96px"
+                                className="object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex flex-col items-center justify-center gap-1 px-1.5 text-center bg-[#F3ECE2]">
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth={2}
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  className="w-6 h-6 text-red-700"
+                                  aria-hidden="true"
+                                >
+                                  <circle cx="12" cy="12" r="8" />
+                                  <circle cx="12" cy="12" r="4" />
+                                </svg>
+                                <span className="text-[10px] font-extrabold text-stone-800 leading-tight">
+                                  Kol Goreng
                                 </span>
-                              )}
-                            </div>
-                            <span className="block font-mono text-xs font-bold text-red-700 mt-0.5">
-                              {formatRupiah(item.price)}
-                            </span>
+                              </div>
+                            )}
                           </div>
 
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {qty > 0 && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => decrementMenu(item.id)}
-                                  aria-label={`Kurangi ${item.name}`}
-                                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl bg-stone-900 hover:bg-red-700 active:scale-90 text-white cursor-pointer transition-[transform,background-color] duration-150"
-                                >
-                                  <MinusIcon className="w-4 h-4" />
-                                </button>
-                                <motion.span
-                                  key={qty}
-                                  initial={{ scale: 0.78 }}
-                                  animate={{ scale: 1 }}
-                                  transition={{ type: 'spring', stiffness: 460, damping: 20 }}
-                                  className="w-7 text-center font-mono text-sm font-bold text-stone-900 tabular-nums"
-                                >
-                                  {qty}
-                                </motion.span>
-                              </>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => incrementMenu(item.id)}
-                              aria-label={`Tambah ${item.name}`}
-                              className="min-w-[44px] min-h-[44px] px-3 inline-flex items-center justify-center gap-1 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-90 text-stone-950 text-xs font-bold cursor-pointer transition-[transform,background-color] duration-150"
-                            >
-                              <PlusIcon className="w-4 h-4" />
-                              {qty === 0 && <span>Tambah</span>}
-                            </button>
+                          <div className="min-w-0 flex-1 flex flex-col justify-between">
+                            <div>
+                              <h3 className="text-xs md:text-sm font-extrabold text-stone-900 leading-snug line-clamp-2">
+                                {item.name}
+                              </h3>
+                              <p className="hidden md:block text-xs text-stone-500 mt-1 line-clamp-2 leading-relaxed">
+                                {item.description}
+                              </p>
+                            </div>
+
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mt-2 md:mt-2.5">
+                              <span className="font-mono text-xs md:text-sm font-extrabold text-red-700 whitespace-nowrap tabular-nums">
+                                {formatRupiah(item.price)}
+                              </span>
+
+                              <div className="flex items-center justify-between md:justify-end gap-1.5 w-full md:w-auto shrink-0">
+                                {qty > 0 ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => decrementMenu(item.id)}
+                                      aria-label={`Kurangi ${item.name}`}
+                                      className="min-w-7.5 min-h-7.5 md:min-w-8.5 md:min-h-8.5 inline-flex items-center justify-center rounded-xl bg-white hover:bg-stone-100 active:scale-95 text-stone-900 border-2 border-stone-300 cursor-pointer transition-[transform,background-color] duration-150"
+                                    >
+                                      <MinusIcon className="w-3.5 h-3.5" />
+                                    </button>
+                                    <motion.span
+                                      key={qty}
+                                      initial={{ scale: 0.85 }}
+                                      animate={{ scale: 1 }}
+                                      transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                                      className="w-6 text-center font-mono text-xs font-extrabold text-stone-900 tabular-nums"
+                                    >
+                                      {qty}
+                                    </motion.span>
+                                    <button
+                                      type="button"
+                                      onClick={() => incrementMenu(item.id)}
+                                      aria-label={`Tambah ${item.name}`}
+                                      className="min-w-7.5 min-h-7.5 md:min-w-8.5 md:min-h-8.5 inline-flex items-center justify-center rounded-xl bg-red-700 hover:bg-red-800 active:scale-95 text-white cursor-pointer transition-[transform,background-color] duration-150"
+                                    >
+                                      <PlusIcon className="w-3.5 h-3.5" />
+                                    </button>
+                                  </>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => incrementMenu(item.id)}
+                                    aria-label={`Tambah ${item.name}`}
+                                    className="w-full md:w-auto min-h-8 md:min-h-9 px-2.5 md:px-3 inline-flex items-center justify-center gap-1 rounded-xl bg-white hover:bg-red-700 active:scale-95 text-stone-900 hover:text-white border-2 border-stone-300 hover:border-red-700 text-[11px] md:text-xs font-bold cursor-pointer transition-[transform,background-color,border-color,color] duration-150"
+                                  >
+                                    <PlusIcon className="w-3.5 h-3.5" />
+                                    <span>Tambah</span>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
                           </div>
                         </motion.div>
                       );
@@ -402,157 +522,313 @@ export function OrderPageClient() {
             </section>
           </div>
 
-          {/* Kolom Kanan Sticky: Ringkasan Pesanan & Form Kirim */}
-          <aside className="lg:col-span-5 lg:sticky lg:top-28 space-y-5">
+          {/* Kolom Kanan Sticky: Brand Order Sheet */}
+          <aside className="lg:col-span-4 lg:sticky lg:top-28">
             <div
-              style={{ animationDelay: '180ms' }}
-              className="animate-hero-fade-up bg-white border border-stone-200 rounded-3xl p-5 sm:p-6 shadow-sm"
+              id="checkout-section"
+              className="scroll-mt-24 bg-white border-2 border-stone-200 rounded-2xl overflow-hidden shadow-xs"
             >
-              <div className="flex items-center justify-between gap-3 pb-4 mb-4 border-b border-stone-200">
-                <div className="flex items-center gap-2.5">
-                  <ReceiptIcon className="w-5 h-5 text-red-700" />
-                  <h2 className="text-lg font-extrabold text-stone-900">Ringkasan Pesanan</h2>
+              <div className="bg-red-700 text-white px-5 py-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <ReceiptIcon className="w-5 h-5 text-amber-300 shrink-0" />
+                  <h2 className="text-base sm:text-lg font-extrabold text-white">
+                    Daftar Pesanan
+                  </h2>
+                  {totalItems > 0 && (
+                    <span className="inline-block bg-amber-500 text-stone-950 font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-full">
+                      {totalItems}
+                    </span>
+                  )}
                 </div>
                 {selectedLines.length > 0 && (
                   <button
                     type="button"
                     onClick={clearOrder}
-                    className="min-h-[44px] px-3 py-1.5 rounded-xl bg-white hover:bg-red-700 active:scale-95 text-red-700 hover:text-white border-2 border-red-700 text-xs font-bold cursor-pointer transition-[transform,background-color,color] duration-200"
+                    className="text-xs font-bold text-amber-200 hover:text-white underline underline-offset-2 cursor-pointer shrink-0"
                   >
-                    Kosongkan
+                    Reset
                   </button>
                 )}
               </div>
 
-              {selectedLines.length === 0 ? (
-                <div className="bg-[#FAF8F5] border border-stone-200 rounded-2xl p-6 text-center mb-5">
-                  <p className="text-sm font-bold text-stone-900 mb-1">
-                    Daftar pesanan masih kosong
-                  </p>
-                  <p className="text-xs text-stone-600">
-                    Pilih menu dari daftar di samping atau klik salah satu paket cepat di atas.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3 mb-5">
-                  <AnimatePresence initial={false}>
-                    {selectedLines.map((line) => (
-                      <motion.div
-                        layout
-                        key={line.item.id}
-                        initial={{ opacity: 0, x: -12 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: 12 }}
-                        transition={{ type: 'spring', stiffness: 340, damping: 26 }}
-                        className="flex items-center justify-between gap-3 text-sm pb-2.5 border-b border-stone-100"
-                      >
-                        <div>
-                          <span className="block font-bold text-stone-900">{line.item.name}</span>
-                          <span className="block font-mono text-xs text-stone-500 tabular-nums">
-                            {formatRupiah(line.item.price)} x {line.quantity}
-                          </span>
-                        </div>
-                        <span className="font-mono font-bold text-stone-900 tabular-nums shrink-0">
-                          {formatRupiah(line.item.price * line.quantity)}
-                        </span>
-                      </motion.div>
-                    ))}
-                  </AnimatePresence>
-                  <div className="flex items-center justify-between pt-2">
-                    <span className="text-base font-extrabold text-stone-900">Total Estimasi</span>
-                    <motion.span
-                      key={totalAmount}
-                      initial={{ scale: 0.85 }}
-                      animate={{ scale: 1 }}
-                      transition={{ type: 'spring', stiffness: 460, damping: 20 }}
-                      className="font-mono text-xl font-extrabold text-red-700 tabular-nums"
-                    >
-                      {formatRupiah(totalAmount)}
-                    </motion.span>
+              <div className="p-5">
+                {selectedLines.length === 0 ? (
+                  <div className="py-5 text-center border-b border-stone-200 mb-5">
+                    <p className="text-sm font-bold text-stone-900 mb-1">
+                      Belum ada menu dipilih
+                    </p>
+                    <p className="text-xs text-stone-500">
+                      Pilih paket atau menu tambahan di sebelah kiri.
+                    </p>
                   </div>
-                </div>
-              )}
-
-              <form onSubmit={handleSubmitOrder} noValidate className="space-y-4">
-                {errorMessage && (
-                  <div
-                    role="alert"
-                    className="animate-hero-fade-up bg-red-700 text-white rounded-xl p-3.5 text-xs sm:text-sm font-bold"
-                  >
-                    {errorMessage}
+                ) : (
+                  <div className="mb-5">
+                    <div className="divide-y divide-stone-200">
+                      <AnimatePresence initial={false}>
+                        {selectedLines.map((line) => (
+                          <motion.div
+                            layout
+                            key={line.item.id}
+                            initial={{ opacity: 0, x: -8 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: 8 }}
+                            transition={{ type: 'spring', stiffness: 340, damping: 28 }}
+                            className="py-3 space-y-2 text-sm"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="font-bold text-stone-900 leading-snug">
+                                {line.item.name}
+                              </span>
+                              <span className="font-mono font-bold text-stone-900 tabular-nums shrink-0">
+                                {formatRupiah(line.item.price * line.quantity)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-xs text-stone-500 tabular-nums">
+                                {formatRupiah(line.item.price)}
+                              </span>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => decrementMenu(line.item.id)}
+                                  aria-label={`Kurangi ${line.item.name}`}
+                                  className="min-w-7 min-h-7 inline-flex items-center justify-center rounded-lg bg-white hover:bg-stone-100 active:scale-95 text-stone-900 border-2 border-stone-300 cursor-pointer transition-[transform,background-color] duration-150"
+                                >
+                                  <MinusIcon className="w-3.5 h-3.5" />
+                                </button>
+                                <motion.span
+                                  key={line.quantity}
+                                  initial={{ scale: 0.85 }}
+                                  animate={{ scale: 1 }}
+                                  transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                                  className="w-6 text-center font-mono text-xs font-extrabold text-stone-900 tabular-nums"
+                                >
+                                  {line.quantity}
+                                </motion.span>
+                                <button
+                                  type="button"
+                                  onClick={() => incrementMenu(line.item.id)}
+                                  aria-label={`Tambah ${line.item.name}`}
+                                  className="min-w-7 min-h-7 inline-flex items-center justify-center rounded-lg bg-red-700 hover:bg-red-800 active:scale-95 text-white cursor-pointer transition-[transform,background-color] duration-150"
+                                >
+                                  <PlusIcon className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => removeMenu(line.item.id)}
+                                  aria-label={`Hapus ${line.item.name}`}
+                                  className="min-w-7 min-h-7 ml-1 inline-flex items-center justify-center rounded-lg bg-white hover:bg-red-700 active:scale-95 text-red-700 hover:text-white border-2 border-red-700 cursor-pointer transition-[transform,background-color,color] duration-150"
+                                >
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth={2.2}
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    className="w-3.5 h-3.5"
+                                    aria-hidden="true"
+                                  >
+                                    <path d="M3 6h18" />
+                                    <path d="M8 6V4h8v2" />
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                                    <path d="M10 11v6" />
+                                    <path d="M14 11v6" />
+                                  </svg>
+                                </button>
+                              </div>
+                            </div>
+                          </motion.div>
+                        ))}
+                      </AnimatePresence>
+                    </div>
+                    <div className="flex items-center justify-between border-t-2 border-red-700 pt-3 mt-3">
+                      <span className="text-sm sm:text-base font-extrabold text-stone-900">
+                        Total Pesanan
+                      </span>
+                      <motion.span
+                        key={totalAmount}
+                        initial={{ scale: 0.9 }}
+                        animate={{ scale: 1 }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                        className="font-mono text-lg sm:text-xl font-extrabold text-red-700 tabular-nums"
+                      >
+                        {formatRupiah(totalAmount)}
+                      </motion.span>
+                    </div>
                   </div>
                 )}
 
-                <div>
-                  <label
-                    htmlFor="customer-name"
-                    className="block text-sm font-bold text-stone-900 mb-1.5"
-                  >
-                    Nama Pemesan <span className="text-red-700">*</span>
-                  </label>
-                  <input
-                    id="customer-name"
-                    type="text"
-                    required
-                    value={customerName}
-                    onChange={(e) => {
-                      setCustomerName(e.target.value);
-                      if (errorMessage) setErrorMessage(null);
-                    }}
-                    placeholder="Contoh: Budi (Kantor BSD)"
-                    className="w-full min-h-[48px] px-4 rounded-xl bg-white border-2 border-stone-200 focus:border-red-700 text-sm font-medium text-stone-900 placeholder:text-stone-400 transition-colors"
-                  />
-                </div>
+                <form onSubmit={handleSubmitOrder} noValidate className="space-y-4">
+                  {errorMessage && (
+                    <div
+                      role="alert"
+                      className="bg-red-700 text-white rounded-xl p-3 text-xs sm:text-sm font-bold"
+                    >
+                      {errorMessage}
+                    </div>
+                  )}
 
-                <div>
-                  <label
-                    htmlFor="order-type"
-                    className="block text-sm font-bold text-stone-900 mb-1.5"
-                  >
-                    Cara Pengambilan
-                  </label>
-                  <select
-                    id="order-type"
-                    value={orderType}
-                    onChange={(e) => setOrderType(e.target.value as OrderType)}
-                    className="w-full min-h-[48px] px-4 rounded-xl bg-white border-2 border-stone-200 focus:border-red-700 text-sm font-semibold text-stone-900 transition-colors"
-                  >
-                    {ORDER_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                  <div>
+                    <label
+                      htmlFor="customer-name"
+                      className="block text-xs sm:text-sm font-bold text-stone-900 mb-1.5"
+                    >
+                      Nama Pemesan <span className="text-red-700">*</span>
+                    </label>
+                    <input
+                      id="customer-name"
+                      type="text"
+                      required
+                      value={customerName}
+                      onChange={(e) => {
+                        setCustomerName(e.target.value);
+                        if (errorMessage) setErrorMessage(null);
+                      }}
+                      placeholder="Contoh: Budi (Kantor BSD)"
+                      className="w-full min-h-11.5 px-4 rounded-xl bg-white border-2 border-stone-300 focus:border-red-700 text-sm font-medium text-stone-900 placeholder:text-stone-400 transition-colors"
+                    />
+                  </div>
 
-                <div>
-                  <label
-                    htmlFor="order-notes"
-                    className="block text-sm font-bold text-stone-900 mb-1.5"
-                  >
-                    Catatan Tambahan (Opsional)
-                  </label>
-                  <textarea
-                    id="order-notes"
-                    rows={2}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Contoh: Bagian paha, sambal dipisah, ambil jam 12.00"
-                    className="w-full p-3.5 rounded-xl bg-white border-2 border-stone-200 focus:border-red-700 text-sm font-medium text-stone-900 placeholder:text-stone-400 transition-colors"
-                  />
-                </div>
+                  <div>
+                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2" role="group" aria-label="Cara Pengambilan">
+                      {ORDER_TYPE_OPTIONS.map((option) => {
+                        const isSelected = orderType === option.value;
+                        return (
+                          <button
+                            key={option.value}
+                            type="button"
+                            onClick={() => {
+                              setOrderType(option.value);
+                              if (errorMessage) setErrorMessage(null);
+                            }}
+                            aria-pressed={isSelected}
+                            className={`min-h-11 px-1.5 py-2 rounded-xl text-xs font-bold border-2 whitespace-nowrap cursor-pointer transition-colors duration-150 ${
+                              isSelected
+                                ? 'bg-red-700 text-white border-red-700'
+                                : 'bg-white text-stone-700 border-stone-300 hover:border-red-700 hover:text-red-700'
+                            }`}
+                          >
+                            {option.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full min-h-[52px] inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:bg-stone-500 text-white font-bold text-base shadow-sm transition-[transform,background-color] duration-200 cursor-pointer"
-                >
-                  <WhatsAppIcon className="w-5 h-5 shrink-0" />
-                  <span>
-                    {isSubmitting ? 'Menyiapkan Pesan WhatsApp...' : 'Kirim Pesanan ke WhatsApp'}
-                  </span>
-                </button>
-              </form>
+                  {orderType === 'Delivery' && (
+                    <div className="bg-[#FAF8F5] border-2 border-stone-300 rounded-xl p-3.5 space-y-3">
+                      <div>
+                        <span className="block text-xs sm:text-sm font-bold text-stone-900 mb-1.5">
+                          Titik Lokasi Pengantaran <span className="text-red-700">*</span>
+                        </span>
+
+                        {deliveryLocation ? (
+                          <div className="bg-white border-2 border-stone-300 rounded-xl p-3 space-y-2.5">
+                            <div className="flex items-start gap-2">
+                              <MapPinIcon className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-bold text-stone-900 leading-snug">
+                                  {deliveryLocation.address}
+                                </p>
+                                <p className="text-[11px] font-medium text-stone-600 mt-1">
+                                  Estimasi jarak {formatDistanceKm(deliveryLocation.distanceKm)} dari outlet
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setIsMapModalOpen(true)}
+                              className="w-full min-h-9 px-3 py-1.5 rounded-xl bg-white hover:bg-red-700 text-red-700 hover:text-white border-2 border-red-700 text-xs font-bold cursor-pointer transition-colors duration-150"
+                            >
+                              Ubah Titik
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setIsMapModalOpen(true)}
+                            className="w-full min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-red-700 text-red-700 hover:text-white border-2 border-red-700 text-xs sm:text-sm font-bold cursor-pointer transition-colors duration-150"
+                          >
+                            <MapPinIcon className="w-4 h-4 shrink-0" />
+                            <span>Pilih Titik / Cari Alamat di Peta</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="delivery-address-detail"
+                          className="block text-xs sm:text-sm font-bold text-stone-900 mb-1.5"
+                        >
+                          Detail Alamat / Patokan <span className="text-red-700">*</span>
+                        </label>
+                        <input
+                          id="delivery-address-detail"
+                          type="text"
+                          required
+                          value={addressDetail}
+                          onChange={(e) => {
+                            setAddressDetail(e.target.value);
+                            if (errorMessage) setErrorMessage(null);
+                          }}
+                          placeholder="Contoh: Blok B No. 12, pagar hitam, titip satpam"
+                          className="w-full min-h-11 px-3.5 rounded-xl bg-white border-2 border-stone-300 focus:border-red-700 text-xs sm:text-sm font-medium text-stone-900 placeholder:text-stone-400 transition-colors"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="delivery-recipient-phone"
+                          className="block text-xs sm:text-sm font-bold text-stone-900 mb-1.5"
+                        >
+                          No. HP Penerima (Opsional)
+                        </label>
+                        <input
+                          id="delivery-recipient-phone"
+                          type="tel"
+                          value={recipientPhone}
+                          onChange={(e) => setRecipientPhone(e.target.value)}
+                          placeholder="Contoh: 0812-3456-7890"
+                          className="w-full min-h-11 px-3.5 rounded-xl bg-white border-2 border-stone-300 focus:border-red-700 text-xs sm:text-sm font-medium text-stone-900 placeholder:text-stone-400 transition-colors"
+                        />
+                      </div>
+
+                      <p className="text-[11px] font-medium text-stone-600 leading-snug">
+                        Ongkir menyesuaikan, akan dikonfirmasi admin.
+                      </p>
+                    </div>
+                  )}
+
+                  <div>
+                    <label
+                      htmlFor="order-notes"
+                      className="block text-xs sm:text-sm font-bold text-stone-900 mb-1.5"
+                    >
+                      Catatan (Opsional)
+                    </label>
+                    <textarea
+                      id="order-notes"
+                      rows={2}
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="Contoh: Digoreng sangat matang, pisahkan sambal, dsb."
+                      className="w-full p-3.5 rounded-xl bg-white border-2 border-stone-300 focus:border-red-700 text-sm font-medium text-stone-900 placeholder:text-stone-400 transition-colors"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="w-full min-h-12.5 inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] disabled:bg-stone-500 text-white font-bold text-sm sm:text-base shadow-sm transition-[transform,background-color] duration-150 cursor-pointer"
+                  >
+                    <WhatsAppIcon className="w-5 h-5 shrink-0" />
+                    <span>
+                      {isSubmitting ? 'Menyiapkan...' : 'Buat Pesanan'}
+                    </span>
+                  </button>
+                </form>
+              </div>
             </div>
           </aside>
         </div>
@@ -565,34 +841,45 @@ export function OrderPageClient() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 80, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 340, damping: 28 }}
-            className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-stone-900 text-white border-t border-stone-700 px-4 py-3"
+            className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-red-800 text-white border-t-2 border-amber-500 px-4 py-3"
           >
             <div className="max-w-xl mx-auto flex items-center justify-between gap-3">
               <div>
-                <span className="block text-xs font-semibold text-amber-400">
-                  {totalItems} item dipilih
+                <span className="block text-xs font-bold text-amber-300">
+                  {totalItems} item
                 </span>
                 <motion.span
                   key={totalAmount}
-                  initial={{ scale: 0.85 }}
+                  initial={{ scale: 0.9 }}
                   animate={{ scale: 1 }}
-                  transition={{ type: 'spring', stiffness: 460, damping: 20 }}
-                  className="block font-mono text-lg font-extrabold tabular-nums"
+                  transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                  className="block font-mono text-lg font-extrabold text-white tabular-nums"
                 >
                   {formatRupiah(totalAmount)}
                 </motion.span>
               </div>
               <a
-                href="#customer-name"
-                className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-white font-bold text-sm shrink-0 transition-[transform,background-color] duration-150"
+                href="#checkout-section"
+                className="min-h-11 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-white font-bold text-sm shrink-0 transition-[transform,background-color] duration-150"
               >
                 <WhatsAppIcon className="w-4 h-4" />
-                <span>Lanjut Kirim WA</span>
+                <span>Lanjut Pesan</span>
               </a>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      <DeliveryMapModal
+        isOpen={isMapModalOpen}
+        initialLocation={deliveryLocation}
+        onClose={() => setIsMapModalOpen(false)}
+        onConfirm={(location) => {
+          setDeliveryLocation(location);
+          setIsMapModalOpen(false);
+          if (errorMessage) setErrorMessage(null);
+        }}
+      />
     </div>
   );
 }

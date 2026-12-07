@@ -1,6 +1,6 @@
 export type MenuCategory = 'semua' | 'paket' | 'lauk' | 'sambal' | 'pelengkap';
 
-export type OrderType = 'Makan di Tempat (Dine-in)' | 'Bungkus / Ambil Sendiri' | 'Pesan Antar (Ojek Online)';
+export type OrderType = 'Dine-in' | 'Take Away' | 'Delivery';
 
 export interface MenuItem {
   id: string;
@@ -63,4 +63,17 @@ export interface OutletConfig {
   openingHoursText: string;
   openHour: number;
   closeHour: number;
+}
+
+export interface DeliveryLocation {
+  lat: number;
+  lng: number;
+  address: string;
+  distanceKm: number;
+}
+
+export interface DeliveryDetails {
+  location: DeliveryLocation;
+  addressDetail: string;
+  recipientPhone?: string;
 }
