@@ -1,516 +1,709 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Image from 'next/image';
-import Link from 'next/link';
+import { useRef, useSyncExternalStore } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import {
-  AnimatePresence,
   motion,
-  useMotionValue,
+  useMotionTemplate,
+  useScroll,
   useSpring,
   useTransform,
-} from 'framer-motion';
+  type MotionValue,
+} from "framer-motion";
 import {
   InstagramIcon,
   MapPinIcon,
   WhatsAppIcon,
-} from '@/components/ui/CulinaryIcons';
-import { OUTLET_CONFIG } from '@/config/site';
+} from "@/components/ui/CulinaryIcons";
+import { OUTLET_CONFIG } from "@/config/site";
 
-function DotGridOrnament({ className }: { className: string }) {
+function subscribeDesktopMedia(callback: () => void) {
+  const media = window.matchMedia("(min-width: 1024px)");
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+
+function getDesktopSnapshot() {
+  return window.matchMedia("(min-width: 1024px)").matches;
+}
+
+function getServerDesktopSnapshot() {
+  return true;
+}
+
+const PLACEMAT_DOTS: readonly [number, number][] = [
+  [200, 10],
+  [390, 200],
+  [200, 390],
+  [10, 200],
+];
+
+function PlacematBackdrop() {
   return (
     <svg
-      viewBox="0 0 64 48"
-      fill="currentColor"
+      viewBox="0 0 400 400"
+      fill="none"
       aria-hidden="true"
-      className={className}
+      className="w-full h-full"
     >
-      {[0, 1, 2, 3].map((col) =>
-        [0, 1, 2].map((row) => (
-          <circle
-            key={`${col}-${row}`}
-            cx={8 + col * 16}
-            cy={8 + row * 16}
-            r="3.2"
-          />
-        )),
-      )}
+      <circle cx="200" cy="200" r="190" stroke="#A8A29E" strokeWidth="1.25" />
+      <circle cx="200" cy="200" r="183" stroke="#B91C1C" strokeWidth="1" />
+      {PLACEMAT_DOTS.map(([cx, cy], index) => (
+        <circle
+          key={index}
+          cx={cx}
+          cy={cy}
+          r="3.2"
+          fill="#B91C1C"
+          stroke="#F0E9DD"
+          strokeWidth="3"
+        />
+      ))}
     </svg>
   );
 }
 
-function StarburstOrnament({ className }: { className: string }) {
-  return (
-    <svg
-      viewBox="0 0 32 32"
-      fill="currentColor"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M16 0L19.8 12.2L32 16L19.8 19.8L16 32L12.2 19.8L0 16L12.2 12.2L16 0Z" />
-    </svg>
-  );
-}
-
-const DISH_HIGHLIGHTS = [
+const INTRO_HIGHLIGHTS = [
   {
-    id: 'ayam-bawang',
-    featuredInList: true,
-    number: '01',
-    title: 'Ayam Ungkep Bawang',
-    shortTag: 'Ayam Ungkep Bawang',
-    description: 'Digoreng garing, bumbu meresap sampai ke dalam.',
-    layerSrc: '/images/layer-ayam.png',
-    transformOrigin: '28% 46%',
-    popScale: 1.2,
-    popX: -8,
-    popY: -14,
-    popRotate: -2,
-    hitBoxClass: 'left-[10%] top-[16%] w-[34%] h-[58%] rounded-3xl',
-    badgePosClass: 'left-[4%] top-[8%]',
-    plateRotate: -3,
-    plateScale: 1.01,
-    redX: 16,
-    redY: 12,
-    goldX: -4,
-    goldY: 4,
-    goldScale: 1.01,
+    number: "01",
+    title: "Ayam Bawang",
+    description: "Digoreng garing, bumbu meresap sampai ke dalam.",
   },
   {
-    id: 'kremesan-bawang',
-    featuredInList: true,
-    number: '02',
-    title: 'Kremesan & Bawang Utuh',
-    shortTag: 'Kremesan & Bawang Utuh',
-    description: 'Taburan kremes renyah dan siung bawang goreng utuh.',
-    layerSrc: '/images/layer-bawang.png',
-    transformOrigin: '42% 53%',
-    popScale: 1.24,
-    popX: 4,
-    popY: -16,
-    popRotate: 2,
-    hitBoxClass: 'left-[28%] top-[36%] w-[25%] h-[25%] rounded-3xl',
-    badgePosClass: 'inset-x-0 mx-auto w-fit top-[6%]',
-    plateRotate: 0,
-    plateScale: 1.02,
-    redX: 12,
-    redY: 16,
-    goldX: 0,
-    goldY: -4,
-    goldScale: 1.02,
+    number: "02",
+    title: "Kremesan & Bawang Utuh",
+    description: "Taburan kremes renyah dan siung bawang goreng utuh.",
   },
   {
-    id: 'nasi-putih',
-    featuredInList: false,
-    number: null,
-    title: 'Nasi Putih & Bawang Goreng',
-    shortTag: 'Nasi Putih & Bawang Goreng',
-    description: 'Nasi putih pulen hangat bertabur bawang goreng renyah.',
-    layerSrc: '/images/layer-nasi.png',
-    transformOrigin: '67% 34%',
-    popScale: 1.2,
-    popX: 10,
-    popY: -12,
-    popRotate: 2,
-    hitBoxClass: 'left-[48%] top-[15%] w-[37%] h-[34%] rounded-full',
-    badgePosClass: 'right-[4%] top-[8%]',
-    plateRotate: 2,
-    plateScale: 1.01,
-    redX: 8,
-    redY: 16,
-    goldX: 4,
-    goldY: -4,
-    goldScale: 1.01,
-  },
-  {
-    id: 'tahu-tempe-timun',
-    featuredInList: false,
-    number: null,
-    title: 'Tahu, Tempe & Lalapan Timun',
-    shortTag: 'Tahu, Tempe & Lalapan Timun',
-    description: 'Tahu dan tempe goreng gurih dengan lalapan timun segar.',
-    layerSrc: '/images/layer-pelengkap.png',
-    transformOrigin: '74% 66%',
-    popScale: 1.2,
-    popX: 12,
-    popY: -8,
-    popRotate: 2,
-    hitBoxClass: 'left-[55%] top-[44%] w-[38%] h-[45%] rounded-3xl',
-    badgePosClass: 'right-[4%] bottom-[6%]',
-    plateRotate: 3,
-    plateScale: 1.01,
-    redX: 6,
-    redY: 16,
-    goldX: 6,
-    goldY: 4,
-    goldScale: 1.01,
-  },
-  {
-    id: 'sambal-ulek',
-    featuredInList: true,
-    number: '03',
-    title: 'Sambal Bawang Ulek',
-    shortTag: 'Sambal Bawang Ulek',
-    description: 'Ulekan cabai rawit dan bawang segar yang pedas nagih.',
-    layerSrc: '/images/layer-sambal.png',
-    transformOrigin: '48% 77%',
-    popScale: 1.26,
-    popX: 0,
-    popY: -16,
-    popRotate: 0,
-    hitBoxClass: 'left-[33%] top-[61%] w-[26%] h-[28%] rounded-full',
-    badgePosClass: 'inset-x-0 mx-auto w-fit bottom-[4%]',
-    plateRotate: 3,
-    plateScale: 1.01,
-    redX: 8,
-    redY: 16,
-    goldX: 4,
-    goldY: 0,
-    goldScale: 1.01,
+    number: "03",
+    title: "Sambal Bawang Ulek",
+    description: "Ulekan cabai rawit dan bawang segar yang pedas nagih.",
   },
 ] as const;
 
 const HERO_PACKAGES = [
   {
-    id: 'paket-cedepe',
-    name: 'Paket Cedepe',
+    id: "paket-cedepe",
+    name: "Paket Cedepe",
     badge: null,
-    items: 'Nasi Putih + Ayam Bawang + Sambal',
-    price: 'Rp 20.000',
+    items: "Nasi Putih + Ayam Bawang + Sambal",
+    price: "Rp 20.000",
   },
   {
-    id: 'paket-special',
-    name: 'Paket Special',
-    badge: 'LENGKAP',
-    items: 'Nasi + Ayam + Kol Goreng + Tahu Tempe + Sambal',
-    price: 'Rp 30.000',
+    id: "paket-special",
+    name: "Paket Special",
+    badge: null,
+    items: "Nasi + Ayam + Kol Goreng + Tahu Tempe + Sambal",
+    price: "Rp 30.000",
   },
 ] as const;
 
+interface LayerSpec {
+  label: string;
+  value: string;
+}
+
+interface LayerChapter {
+  id: string;
+  number: string;
+  badgeLabel: string;
+  title: string;
+  description: string;
+  specs: readonly [LayerSpec, LayerSpec];
+  side: "left" | "right";
+  layerSrc: string;
+  transformOrigin: string;
+  liftScale: number;
+  liftX: number;
+  liftY: number;
+  liftRotate: number;
+  liftRange: [number, number, number, number];
+  cardRange: [number, number, number, number];
+}
+
+const LAYER_CHAPTERS: readonly LayerChapter[] = [
+  {
+    id: "ayam-bawang",
+    number: "01",
+    badgeLabel: "AYAM UNGKEP BAWANG",
+    title: "Ayam Ungkep Bumbu Bawang",
+    description:
+      "Diungkep perlahan dengan racikan bawang putih dan rempah pilihan lalu digoreng garing keemasan hingga meresap ke tulang.",
+    specs: [
+      { label: "Tekstur", value: "Kulit garing renyah, daging tetap lembut" },
+      { label: "Aroma", value: "Bumbu bawang meresap sampai ke tulang" },
+    ],
+    side: "left",
+    layerSrc: "/images/layer-ayam.png",
+    transformOrigin: "28% 46%",
+    liftScale: 1.24,
+    liftX: -10,
+    liftY: -32,
+    liftRotate: -2.5,
+    liftRange: [0.12, 0.17, 0.23, 0.29],
+    cardRange: [0.13, 0.17, 0.23, 0.28],
+  },
+  {
+    id: "kremesan-bawang",
+    number: "02",
+    badgeLabel: "KREMESAN & BAWANG UTUH",
+    title: "Kremesan & Bawang Goreng Utuh",
+    description:
+      "Taburan kremes gurih melimpah berpadu dengan siung bawang putih dan bawang merah utuh yang digoreng manis harum.",
+    specs: [
+      { label: "Bawang", value: "Siung utuh lembut, manis tanpa rasa getir" },
+      { label: "Kremesan", value: "Taburan gurih renyah di setiap suapan" },
+    ],
+    side: "left",
+    layerSrc: "/images/layer-bawang.png",
+    transformOrigin: "42% 53%",
+    liftScale: 1.28,
+    liftX: 8,
+    liftY: -34,
+    liftRotate: 2.5,
+    liftRange: [0.31, 0.36, 0.44, 0.49],
+    cardRange: [0.32, 0.36, 0.44, 0.48],
+  },
+  {
+    id: "sambal-ulek",
+    number: "03",
+    badgeLabel: "SAMBAL BAWANG ULEK",
+    title: "Sambal Bawang Ulek Segar",
+    description:
+      "Ulekan  cabai rawit merah segar yang disiram minyak bawang panas, menghadirkan pedas gurih yang bikin nagih.",
+    specs: [
+      { label: "Racikan", value: "Rawit merah segar diulek setiap hari" },
+      { label: "Varian", value: "Tersedia juga Sambal Bawang Pete" },
+    ],
+    side: "right",
+    layerSrc: "/images/layer-sambal.png",
+    transformOrigin: "48% 77%",
+    liftScale: 1.32,
+    liftX: 0,
+    liftY: -34,
+    liftRotate: 0,
+    liftRange: [0.53, 0.57, 0.64, 0.69],
+    cardRange: [0.54, 0.57, 0.64, 0.68],
+  },
+  {
+    id: "pelengkap-special",
+    number: "04",
+    badgeLabel: "PELENGKAP",
+    title: "Tahu, Tempe & Lalapan Segar",
+    description:
+      "Tahu kuning lembut, tempe goreng garing berbumbu bawang, serta irisan timun segar sebagai pelengkap seporsi utuh.",
+    specs: [
+      { label: "Lauk", value: "Tahu kuning & tempe goreng bumbu" },
+      { label: "Segar", value: "Irisan timun" },
+    ],
+    side: "right",
+    layerSrc: "/images/layer-pelengkap.png",
+    transformOrigin: "74% 66%",
+    liftScale: 1.24,
+    liftX: 12,
+    liftY: -30,
+    liftRotate: 2,
+    liftRange: [0.71, 0.76, 0.84, 0.89],
+    cardRange: [0.72, 0.76, 0.84, 0.88],
+  },
+];
+
+function LiftedFoodLayer({
+  chapter,
+  smoothProgress,
+  baseBrightness,
+}: {
+  chapter: LayerChapter;
+  smoothProgress: MotionValue<number>;
+  baseBrightness: MotionValue<number>;
+}) {
+  const lift = useTransform(smoothProgress, chapter.liftRange, [0, 1, 1, 0]);
+  const scale = useTransform(lift, [0, 1], [1, chapter.liftScale]);
+  const x = useTransform(lift, [0, 1], [0, chapter.liftX]);
+  const y = useTransform(lift, [0, 1], [0, chapter.liftY]);
+  const rotate = useTransform(lift, [0, 1], [0, chapter.liftRotate]);
+  const zIndex = useTransform(lift, (v) => (v > 0.04 ? 25 : 10));
+
+  const brightness = useTransform(
+    [lift, baseBrightness],
+    (latest: number[]) => {
+      const [l, b] = latest;
+      return b + l * (1.06 - b);
+    },
+  );
+  const shadowY = useTransform(lift, [0, 1], [8, 30]);
+  const shadowBlur = useTransform(lift, [0, 1], [12, 24]);
+  const shadowAlpha = useTransform(lift, [0, 1], [0.24, 0.58]);
+  const filter = useMotionTemplate`brightness(${brightness}) drop-shadow(0px ${shadowY}px ${shadowBlur}px rgba(28, 25, 23, ${shadowAlpha}))`;
+
+  return (
+    <motion.div
+      aria-hidden="true"
+      style={{
+        transformOrigin: chapter.transformOrigin,
+        scale,
+        x,
+        y,
+        rotate,
+        zIndex,
+        filter,
+      }}
+      className="absolute inset-0 pointer-events-none"
+    >
+      <Image
+        src={chapter.layerSrc}
+        alt=""
+        fill
+        sizes="(max-width: 1024px) 75vw, 470px"
+        className="object-contain"
+      />
+    </motion.div>
+  );
+}
+
+function ScrollyStoryCard({
+  chapter,
+  smoothProgress,
+}: {
+  chapter: LayerChapter;
+  smoothProgress: MotionValue<number>;
+}) {
+  const opacity = useTransform(smoothProgress, chapter.cardRange, [0, 1, 1, 0]);
+  const y = useTransform(smoothProgress, chapter.cardRange, [24, 0, 0, -24]);
+  const positionClass =
+    chapter.side === "left"
+      ? "col-start-1 row-start-1 pt-3 border-t border-stone-300 lg:border-t-0 lg:pt-0 lg:absolute lg:left-6 lg:top-1/2 lg:-translate-y-1/2 lg:w-[44%]"
+      : "col-start-1 row-start-1 pt-3 border-t border-stone-300 lg:border-t-0 lg:pt-0 lg:absolute lg:right-6 lg:top-1/2 lg:-translate-y-1/2 lg:w-[44%]";
+
+  return (
+    <motion.article
+      style={{ opacity, y }}
+      className={`pointer-events-none ${positionClass} z-20`}
+    >
+      <div className="flex items-center gap-3 mb-1.5 sm:mb-3.5">
+        <span className="font-mono text-xs sm:text-sm font-bold text-stone-900 tracking-tight whitespace-nowrap">
+          {chapter.number} <span className="text-stone-400">/ 04</span>
+        </span>
+        <span className="h-0.5 w-7 bg-red-700 shrink-0" aria-hidden="true" />
+        <span className="text-[11px] sm:text-xs font-extrabold tracking-[0.16em] uppercase text-red-700">
+          {chapter.badgeLabel}
+        </span>
+      </div>
+
+      <h2 className="text-xl sm:text-3xl lg:text-[2.25rem] xl:text-[2.5rem] font-extrabold text-stone-900 tracking-tight leading-[1.12] mb-1.5 sm:mb-3.5">
+        {chapter.title}
+      </h2>
+
+      <p className="text-xs sm:text-base text-stone-600 leading-relaxed mb-2.5 sm:mb-6 lg:max-w-md">
+        {chapter.description}
+      </p>
+
+      <dl className="border-y border-stone-300 divide-y divide-stone-300 lg:max-w-md">
+        {chapter.specs.map((spec) => (
+          <div
+            key={spec.label}
+            className="grid grid-cols-12 gap-2 py-2 sm:py-3 items-baseline"
+          >
+            <dt className="col-span-4 sm:col-span-3 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-stone-500">
+              {spec.label}
+            </dt>
+            <dd className="col-span-8 sm:col-span-9 text-xs sm:text-sm font-semibold text-stone-900">
+              {spec.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </motion.article>
+  );
+}
+
 export function HeroSection() {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const containerRef = useRef<HTMLElement>(null);
+  const isDesktop = useSyncExternalStore(
+    subscribeDesktopMedia,
+    getDesktopSnapshot,
+    getServerDesktopSnapshot,
+  );
 
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const springX = useSpring(mouseX, { stiffness: 220, damping: 22 });
-  const springY = useSpring(mouseY, { stiffness: 220, damping: 22 });
-  const rotateX = useTransform(springY, [-0.5, 0.5], [7, -7]);
-  const rotateY = useTransform(springX, [-0.5, 0.5], [-7, 7]);
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ["start 84px", "end end"],
+  });
 
-  const handleStageMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    mouseX.set((event.clientX - rect.left) / rect.width - 0.5);
-    mouseY.set((event.clientY - rect.top) / rect.height - 0.5);
-  };
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 150,
+    damping: 28,
+    mass: 0.2,
+  });
 
-  const handleStageMouseLeave = () => {
-    mouseX.set(0);
-    mouseY.set(0);
-    setActiveIndex(null);
-  };
+  // Garis progres tipis di tepi atas panggung
+  const progressBarOpacity = useTransform(
+    smoothProgress,
+    [0.005, 0.03],
+    [0, 1],
+  );
 
-  const activeHighlight =
-    activeIndex !== null ? DISH_HIGHLIGHTS[activeIndex] : null;
+  // Pembuka memudar ke atas saat mulai di-scroll
+  const introOpacity = useTransform(smoothProgress, [0, 0.03, 0.11], [1, 1, 0]);
+  const introY = useTransform(smoothProgress, [0, 0.03, 0.11], [0, 0, -32]);
+  const introPointerEvents = useTransform(introOpacity, (v) =>
+    v > 0.2 ? "auto" : "none",
+  );
+
+  // Pergeseran posisi piring (desktop: tengah -> kanan -> kiri; mobile: tetap stabil di tengah)
+  const desktopPlateX = useTransform(
+    smoothProgress,
+    [0, 0.09, 0.16, 0.49, 0.56, 1],
+    ["0%", "0%", "58%", "58%", "-58%", "-58%"],
+  );
+  const desktopPlateY = useTransform(
+    smoothProgress,
+    [0, 0.04, 0.12, 1],
+    ["28px", "28px", "0px", "0px"],
+  );
+  const desktopPlateScale = useTransform(
+    smoothProgress,
+    [0, 0.09, 0.16, 0.89, 0.95, 1],
+    [0.96, 0.96, 1.03, 1.03, 1, 1],
+  );
+
+  const plateRotate = useTransform(
+    smoothProgress,
+    [0, 0.09, 0.16, 0.49, 0.56, 0.89, 0.95, 1],
+    [0, 0, -2, -2, 2, 2, 0, 0],
+  );
+
+  // Kecerahan piring dasar & nasi: meredup saat ada lauk terangkat, kembali terang di Pembuka & Penutup
+  const baseBrightness = useTransform(
+    smoothProgress,
+    [
+      0, 0.11, 0.16, 0.24, 0.3, 0.35, 0.45, 0.5, 0.53, 0.57, 0.64, 0.7, 0.75,
+      0.85, 0.9, 0.95, 1,
+    ],
+    [
+      1, 1, 0.66, 0.66, 0.88, 0.66, 0.66, 0.88, 0.88, 0.66, 0.66, 0.88, 0.66,
+      0.66, 0.95, 1, 1,
+    ],
+  );
+  const basePlateFilter = useMotionTemplate`brightness(${baseBrightness}) drop-shadow(0px 24px 32px rgba(28, 25, 23, 0.3))`;
+  const nasiFilter = useMotionTemplate`brightness(${baseBrightness}) drop-shadow(0px 10px 14px rgba(28, 25, 23, 0.26))`;
+  const placematBrightness = useTransform(baseBrightness, [0.66, 1], [0.86, 1]);
+  const placematFilter = useMotionTemplate`brightness(${placematBrightness})`;
+
+  // Kartu Penutup & Pemesanan
+  const closingOpacity = useTransform(
+    smoothProgress,
+    [0.9, 0.95, 1],
+    [0, 1, 1],
+  );
+  const closingY = useTransform(smoothProgress, [0.9, 0.95, 1], [24, 0, 0]);
+  const closingPointerEvents = useTransform(closingOpacity, (v) =>
+    v > 0.2 ? "auto" : "none",
+  );
 
   return (
     <section
       id="hero"
-      className="bg-[#FAF8F5] border-b border-stone-200 py-6 sm:py-8 lg:py-4 lg:min-h-[calc(100svh-6.75rem)] flex items-center"
+      ref={containerRef}
+      className="relative bg-[#FAF8F5] border-b-2 border-stone-300"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full flex flex-col justify-center">
+      <div className="sticky top-16 sm:top-27 h-[calc(100svh-4rem)] sm:h-[calc(100svh-6.75rem)] w-full overflow-x-clip overflow-y-clip flex items-center justify-center">
+        {/* Garis progres tipis di atas panggung sticky */}
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 24, delay: 0.08 }}
-          className="text-center max-w-3xl mx-auto mb-3 lg:mb-4"
+          aria-hidden="true"
+          style={{ opacity: progressBarOpacity }}
+          className="absolute top-0 inset-x-0 h-1 bg-stone-200 z-30 pointer-events-none"
         >
-          <h1 className="text-3xl sm:text-4xl lg:text-[2.5rem] xl:text-[2.75rem] font-extrabold tracking-tight text-stone-900 leading-[1.08]">
-            Jagonya{' '}
-            <span className="text-red-700">Ayam Goreng Bawang</span>{' '}
-            Special di BSD City.
-          </h1>
+          <motion.div
+            style={{ scaleX: smoothProgress }}
+            className="h-full bg-red-700 origin-left"
+          />
         </motion.div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 24, delay: 0.14 }}
-            className="lg:col-span-3 order-3 lg:order-1 flex flex-col lg:items-end lg:text-right"
-          >
-            <span className="text-[11px] font-extrabold tracking-widest uppercase text-red-700 mb-2">
-              Keistimewaan Sajian
-            </span>
+        {/* Panggung Piring Utama (mobile: 3-baris terpusat identik dengan Pembuka; desktop: kanan-kiri) */}
+        <div className="relative w-full max-w-6xl mx-auto h-full px-4 sm:px-6 flex flex-col justify-center lg:flex-row lg:items-center lg:justify-center">
+          {/* Baris 1 Mobile: Spacer identik dengan slot judul Pembuka */}
+          <div aria-hidden="true" className="h-13 sm:h-17 shrink-0 lg:hidden" />
 
-            <div className="w-full divide-y divide-stone-300 border-y border-stone-300 mb-4">
-              {DISH_HIGHLIGHTS.map((item, idx) => {
-                if (!item.featuredInList) return null;
-                const isActive = activeIndex === idx;
-                return (
-                  <motion.button
-                    key={item.id}
-                    type="button"
-                    onMouseEnter={() => setActiveIndex(idx)}
-                    onMouseLeave={() => setActiveIndex(null)}
-                    onClick={() =>
-                      setActiveIndex((prev) => (prev === idx ? null : idx))
-                    }
-                    animate={{ x: isActive ? -6 : 0 }}
-                    whileTap={{ scale: 0.98 }}
-                    transition={{ type: 'spring', stiffness: 340, damping: 24 }}
-                    aria-pressed={isActive}
-                    className="w-full text-left lg:text-right py-3 cursor-pointer"
-                  >
-                    <div className="flex items-start lg:flex-row-reverse gap-2.5">
-                      <span
-                        className={`w-6 h-6 rounded-lg text-[11px] font-extrabold flex items-center justify-center shrink-0 border transition-colors duration-200 ${
-                          isActive
-                            ? 'bg-red-700 text-white border-stone-900'
-                            : 'bg-stone-200 text-stone-700 border-stone-300'
-                        }`}
-                      >
-                        {item.number}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <span
-                          className={`block text-sm sm:text-base font-extrabold transition-colors duration-200 ${
-                            isActive ? 'text-red-700' : 'text-stone-900'
-                          }`}
-                        >
-                          {item.title}
-                        </span>
-                        <span className="block text-xs text-stone-600 leading-relaxed mt-0.5">
-                          {item.description}
-                        </span>
-                      </div>
-                    </div>
-                  </motion.button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center lg:justify-end gap-4 text-xs font-semibold text-stone-700">
-              <a
-                href={OUTLET_CONFIG.googleMapsShortUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 min-h-[44px] hover:text-red-700 transition-colors"
-              >
-                <MapPinIcon className="w-4 h-4 text-red-700 shrink-0" />
-                <span>{OUTLET_CONFIG.address}</span>
-              </a>
-              <a
-                href={OUTLET_CONFIG.instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 min-h-[44px] hover:text-red-700 transition-colors"
-              >
-                <InstagramIcon className="w-4 h-4 text-red-700 shrink-0" />
-                <span>{OUTLET_CONFIG.instagramHandle}</span>
-              </a>
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.92, y: 18 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 22, delay: 0.1 }}
-            className="lg:col-span-6 order-1 lg:order-2 flex items-center justify-center"
-          >
-            <div
-              onMouseMove={handleStageMouseMove}
-              onMouseLeave={handleStageMouseLeave}
-              className="animate-float-3d relative w-full max-w-[330px] sm:max-w-[420px] lg:max-w-[470px] xl:max-w-[500px] aspect-square flex items-center justify-center mx-auto"
+          {/* Baris 2 (Mobile Atas / Desktop Tengah): Piring */}
+          <div className="relative flex items-center justify-center shrink-0 mt-5 sm:mt-6 lg:mt-0">
+            <motion.div
+              style={{
+                x: isDesktop ? desktopPlateX : "0%",
+                y: isDesktop ? desktopPlateY : "0px",
+                scale: isDesktop ? desktopPlateScale : 1,
+                rotate: isDesktop ? plateRotate : 0,
+              }}
+              className="relative z-10 w-[clamp(175px,29svh,min(70vw,270px))] lg:w-100 xl:w-112.5 aspect-square flex items-center justify-center will-change-transform"
             >
-              <div
-                aria-hidden="true"
-                className="absolute inset-4 sm:inset-6 rounded-full border-2 border-amber-500 animate-pulse-ring pointer-events-none"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-1 sm:inset-2 rounded-full border-2 border-dashed border-amber-500 animate-orbit-spin pointer-events-none"
-              />
+              {/* Tatakan piring bulat solid: menempel rapi di bawah piring sepanjang scroll */}
               <motion.div
                 aria-hidden="true"
-                animate={{
-                  x: activeHighlight ? activeHighlight.redX : 12,
-                  y: activeHighlight ? activeHighlight.redY : 14,
-                  scale: 1,
-                }}
-                transition={{ type: 'spring', stiffness: 280, damping: 22 }}
-                className="absolute w-[84%] h-[84%] rounded-full bg-red-700 pointer-events-none"
-              />
-              <motion.div
-                aria-hidden="true"
-                animate={{
-                  x: activeHighlight ? activeHighlight.goldX : 0,
-                  y: activeHighlight ? activeHighlight.goldY : 0,
-                  scale: activeHighlight ? activeHighlight.goldScale : 1,
-                }}
-                transition={{ type: 'spring', stiffness: 280, damping: 22 }}
-                className="absolute w-[84%] h-[84%] rounded-full bg-amber-400 border-2 border-stone-900 pointer-events-none"
-              />
-
-              <DotGridOrnament className="w-14 h-10 text-red-700 absolute top-0 left-3 pointer-events-none" />
-              <DotGridOrnament className="w-14 h-10 text-stone-900 absolute bottom-2 right-3 pointer-events-none" />
-              <StarburstOrnament className="w-6 h-6 text-red-700 absolute top-3 right-8 animate-star-twinkle pointer-events-none" />
-              <StarburstOrnament className="w-6 h-6 text-amber-500 absolute bottom-8 left-3 animate-star-twinkle-delayed pointer-events-none" />
-
-              <motion.div
-                style={{ rotateX, rotateY, transformPerspective: 900 }}
-                animate={{
-                  rotate: activeHighlight ? activeHighlight.plateRotate : 0,
-                  scale: activeHighlight ? activeHighlight.plateScale : 1,
-                }}
-                transition={{ type: 'spring', stiffness: 280, damping: 22 }}
-                className="relative z-10 w-[94%] h-[94%] flex items-center justify-center"
+                style={{ filter: placematFilter }}
+                className="absolute -inset-2.5 sm:-inset-3.5 lg:-inset-4 rounded-full bg-[#F0E9DD] border border-[#D6CCC0] shadow-[0_14px_30px_-10px_rgba(28,25,23,0.16),0_4px_10px_-4px_rgba(28,25,23,0.08)] pointer-events-none"
               >
-                <Image
-                  src="/images/ayam-goreng-bawang-plate.png"
-                  alt="Sajian Ayam Goreng Bawang Special Ayam Cedepe lengkap dengan kremesan, bawang utuh goreng, tahu, tempe, dan sambal bawang"
-                  fill
-                  sizes="(max-width: 1024px) 85vw, 500px"
-                  className={`object-contain scale-[0.97] transition-[filter] duration-300 drop-shadow-[0_24px_32px_rgba(28,25,23,0.3)] ${
-                    activeHighlight ? 'brightness-[0.82]' : 'brightness-95'
-                  }`}
-                  priority
-                />
-
-                {DISH_HIGHLIGHTS.map((item, idx) => {
-                  const isActive = activeIndex === idx;
-                  return (
-                    <motion.div
-                      key={item.id}
-                      aria-hidden="true"
-                      style={{ transformOrigin: item.transformOrigin }}
-                      animate={{
-                        scale: isActive ? item.popScale : activeHighlight ? 0.98 : 1,
-                        x: isActive ? item.popX : 0,
-                        y: isActive ? item.popY : 0,
-                        rotate: isActive ? item.popRotate : 0,
-                        opacity: isActive ? 1 : activeHighlight ? 0.85 : 1,
-                      }}
-                      transition={{ type: 'spring', stiffness: 320, damping: 20 }}
-                      className={`absolute inset-0 pointer-events-none transition-[filter] duration-300 ${
-                        isActive
-                          ? 'z-20 brightness-105 drop-shadow-[0_28px_24px_rgba(28,25,23,0.6)]'
-                          : activeHighlight !== null
-                            ? 'z-10 brightness-90 drop-shadow-[0_6px_10px_rgba(28,25,23,0.2)]'
-                            : 'z-10 brightness-100 drop-shadow-[0_14px_18px_rgba(28,25,23,0.34)]'
-                      }`}
-                    >
-                      <div
-                        style={{
-                          transformOrigin: item.transformOrigin,
-                          animationDelay: isActive ? '0ms' : `${idx * 350}ms`,
-                        }}
-                        className={`absolute inset-0 ${isActive ? 'animate-dish-active-bob' : 'animate-dish-wave'}`}
-                      >
-                        <Image
-                          src={item.layerSrc}
-                          alt=""
-                          fill
-                          sizes="(max-width: 1024px) 85vw, 500px"
-                          className="object-contain"
-                        />
-                      </div>
-                    </motion.div>
-                  );
-                })}
-
-                {DISH_HIGHLIGHTS.map((item, idx) => (
-                  <button
-                    key={`hit-${item.id}`}
-                    type="button"
-                    onMouseEnter={() => setActiveIndex(idx)}
-                    onMouseLeave={() => setActiveIndex(null)}
-                    onClick={() =>
-                      setActiveIndex((prev) => (prev === idx ? null : idx))
-                    }
-                    aria-label={`Sorot ${item.title}`}
-                    className={`absolute ${item.hitBoxClass} z-30 cursor-pointer bg-transparent focus-visible:outline-red-700`}
-                  />
-                ))}
+                <PlacematBackdrop />
               </motion.div>
 
-              <AnimatePresence mode="wait">
-                {activeHighlight && (
-                  <motion.div
-                    key={activeHighlight.id}
-                    aria-hidden="true"
-                    initial={{ opacity: 0, y: 10, scale: 0.88 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 6, scale: 0.9 }}
-                    transition={{ type: 'spring', stiffness: 420, damping: 22 }}
-                    className={`pointer-events-none absolute ${activeHighlight.badgePosClass} z-30 bg-stone-900 text-white border-2 border-amber-400 rounded-xl px-3 py-1 text-xs font-extrabold whitespace-nowrap shadow-md flex items-center gap-2`}
-                  >
-                    <span className="relative flex h-2 w-2 shrink-0">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-600" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400" />
-                    </span>
-                    <span>{activeHighlight.shortTag}</span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 24, delay: 0.18 }}
-            className="lg:col-span-3 order-2 lg:order-3 flex flex-col items-start"
-          >
-            <span className="text-[11px] font-extrabold tracking-widest uppercase text-red-700 mb-2">
-              Pilihan Paket
-            </span>
-
-            <div className="w-full divide-y divide-stone-300 border-y border-stone-300 mb-5">
-              {HERO_PACKAGES.map((pkg) => (
-                <div
-                  key={pkg.id}
-                  className="group py-3.5 flex items-baseline justify-between gap-3 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] lg:hover:translate-x-1"
+              {/* Piring Dasar + 5 Layer Makanan (diam tenang di awal, lalu terangkat satu per satu saat scroll) */}
+              <div className="relative z-10 w-[94%] h-[94%] flex items-center justify-center">
+                <motion.div
+                  style={{ filter: basePlateFilter }}
+                  className="absolute inset-0 pointer-events-none"
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm sm:text-base font-extrabold text-stone-900 group-hover:text-red-700 transition-colors duration-200">
-                        {pkg.name}
-                      </span>
-                      {pkg.badge && (
-                        <span className="inline-block bg-red-700 text-white text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full">
-                          {pkg.badge}
-                        </span>
-                      )}
-                    </div>
-                    <span className="block text-xs text-stone-600 mt-0.5 leading-snug">
-                      {pkg.items}
-                    </span>
-                  </div>
-                  <span className="font-mono text-xl sm:text-2xl font-extrabold text-red-700 whitespace-nowrap shrink-0">
-                    {pkg.price}
-                  </span>
-                </div>
-              ))}
-            </div>
+                  <Image
+                    src="/images/ayam-goreng-bawang-plate.png"
+                    alt="Sajian Ayam Goreng Bawang Special Ayam Cedepe lengkap dengan kremesan, bawang utuh goreng, tahu, tempe, dan sambal bawang"
+                    fill
+                    sizes="(max-width: 1024px) 75vw, 470px"
+                    className="object-contain scale-[0.97]"
+                    priority
+                  />
+                </motion.div>
 
-            <div className="w-full flex flex-col sm:flex-row lg:flex-col gap-2.5">
+                <motion.div
+                  aria-hidden="true"
+                  style={{ filter: nasiFilter }}
+                  className="absolute inset-0 z-10 pointer-events-none"
+                >
+                  <Image
+                    src="/images/layer-nasi.png"
+                    alt=""
+                    fill
+                    sizes="(max-width: 1024px) 75vw, 470px"
+                    className="object-contain"
+                    priority
+                  />
+                </motion.div>
+
+                {LAYER_CHAPTERS.map((chapter) => (
+                  <LiftedFoodLayer
+                    key={chapter.id}
+                    chapter={chapter}
+                    smoothProgress={smoothProgress}
+                    baseBrightness={baseBrightness}
+                  />
+                ))}
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Baris 3 (Mobile Bawah Bertumpuk / Desktop lg:contents Absolut): Kartu 01-04 & Penutup */}
+          <div className="relative w-full shrink-0 grid items-start mt-10 sm:mt-11 lg:mt-0 h-65.5 sm:h-75 lg:h-auto lg:contents">
+            {/* Kartu Penjelasan Babak 01 - 04 */}
+            {LAYER_CHAPTERS.map((chapter) => (
+              <ScrollyStoryCard
+                key={chapter.id}
+                chapter={chapter}
+                smoothProgress={smoothProgress}
+              />
+            ))}
+
+            {/* Penutup & Pemesanan (Editorial Frameless) */}
+            <motion.article
+              style={{
+                opacity: closingOpacity,
+                y: closingY,
+                pointerEvents: closingPointerEvents,
+              }}
+              className="col-start-1 row-start-1 pt-3 border-t border-stone-300 lg:border-t-0 lg:pt-0 lg:absolute lg:right-6 lg:top-1/2 lg:-translate-y-1/2 lg:w-[44%] z-20"
+            >
+              <h2 className="text-xl sm:text-3xl lg:text-[2.25rem] font-extrabold text-stone-900 tracking-tight leading-[1.12] mb-2 sm:mb-4">
+                Pilih Paket Pesananmu
+              </h2>
+
+              <div className="border-y border-stone-300 divide-y divide-stone-300 mb-2.5 sm:mb-4 lg:max-w-md">
+                {HERO_PACKAGES.map((pkg) => {
+                  return (
+                    <Link
+                      key={pkg.id}
+                      href={`/pesan?menu=${pkg.id}`}
+                      className="group block py-2 sm:py-3.5 hover:translate-x-1 transition-transform duration-150"
+                    >
+                      <div className="flex items-baseline justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-sm sm:text-base font-extrabold text-stone-900 group-hover:text-red-700 transition-colors">
+                              {pkg.name}
+                            </span>
+                          </div>
+                          <span className="block text-[11px] sm:text-xs font-medium text-stone-600 mt-0.5 leading-snug">
+                            {pkg.items}
+                          </span>
+                        </div>
+                        <span className="font-mono text-base sm:text-2xl font-extrabold text-red-700 whitespace-nowrap shrink-0">
+                          {pkg.price}
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-stone-700 mb-2.5 sm:mb-4">
+                <MapPinIcon className="w-4 h-4 text-red-700 shrink-0" />
+                <span className="truncate">
+                  {OUTLET_CONFIG.address}
+                </span>
+              </div>
+
               <Link
                 href="/pesan"
-                className="animate-cta-attention min-h-[48px] w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-red-700 hover:bg-red-800 text-white font-bold text-base shadow-sm hover:-translate-y-0.5 active:scale-[0.97] transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                className="min-h-11 sm:min-h-12 w-full lg:max-w-md inline-flex items-center justify-center gap-2 px-6 py-2.5 sm:py-3 rounded-xl bg-red-700 hover:bg-red-800 text-white font-bold text-sm sm:text-base shadow-sm hover:-translate-y-0.5 active:scale-[0.98] transition-[transform,background-color] duration-150"
               >
                 <WhatsAppIcon className="w-5 h-5 shrink-0" />
                 <span>Pesan Sekarang</span>
               </Link>
-              <a
-                href="#menu"
-                className="min-h-[48px] w-full inline-flex items-center justify-center px-6 py-2.5 rounded-xl bg-white hover:bg-red-700 text-red-700 hover:text-white font-bold text-sm border-2 border-red-700 hover:-translate-y-0.5 active:scale-[0.97] transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              >
-                Lihat Menu &amp; Harga
-              </a>
-            </div>
-          </motion.div>
+            </motion.article>
+          </div>
         </div>
+
+        {/* Tampilan Pembuka (scroll = 0): Judul atas, Keistimewaan Sajian kiri, Pilihan Paket kanan */}
+        <motion.div
+          style={{
+            opacity: introOpacity,
+            y: introY,
+            pointerEvents: introPointerEvents,
+          }}
+          className="absolute inset-0 z-20 flex items-center justify-center"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full flex flex-col justify-center">
+            <div className="h-13 sm:h-17 lg:h-auto flex items-center justify-center lg:block text-center max-w-4xl mx-auto mb-0 lg:mb-4">
+              <h1 className="text-2xl sm:text-4xl lg:text-[2.5rem] xl:text-[2.75rem] font-extrabold tracking-tight text-stone-900 leading-[1.08]">
+                Jagonya <span className="text-red-700">Ayam Goreng Bawang</span>{" "}
+                Special
+              </h1>
+            </div>
+
+            <div className="flex flex-col lg:grid lg:grid-cols-12 lg:gap-8 lg:items-center">
+              {/* Kolom Kiri Desktop: Keistimewaan Sajian (statis) */}
+              <div className="hidden lg:flex lg:col-span-3 flex-col items-end text-right">
+                <span className="text-[11px] font-extrabold tracking-widest uppercase text-red-700 mb-2">
+                  Keistimewaan Sajian
+                </span>
+
+                <div className="w-full divide-y divide-stone-300 border-y border-stone-300 mb-4">
+                  {INTRO_HIGHLIGHTS.map((item) => (
+                    <div key={item.number} className="w-full text-right py-3">
+                      <div className="flex items-start flex-row-reverse gap-2.5">
+                        <span className="w-6 h-6 rounded-lg text-[11px] font-extrabold flex items-center justify-center shrink-0 border bg-stone-200 text-stone-900 border-stone-400">
+                          {item.number}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <span className="block text-sm sm:text-base font-extrabold text-stone-900">
+                            {item.title}
+                          </span>
+                          <span className="block text-xs text-stone-600 leading-relaxed mt-0.5">
+                            {item.description}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-4 text-xs font-semibold text-stone-700">
+                  <a
+                    href={OUTLET_CONFIG.googleMapsShortUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 min-h-11 hover:text-red-700 transition-colors"
+                  >
+                    <MapPinIcon className="w-4 h-4 text-red-700 shrink-0" />
+                    <span>{OUTLET_CONFIG.address}</span>
+                  </a>
+                  <a
+                    href={OUTLET_CONFIG.instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 min-h-11 hover:text-red-700 transition-colors"
+                  >
+                    <InstagramIcon className="w-4 h-4 text-red-700 shrink-0" />
+                    <span>{OUTLET_CONFIG.instagramHandle}</span>
+                  </a>
+                </div>
+              </div>
+
+              {/* Ruang Tengah untuk Piring (identik dengan Baris 2 Panggung Utama) */}
+              <div
+                aria-hidden="true"
+                className="mt-5 sm:mt-6 lg:mt-0 h-[clamp(175px,29svh,min(70vw,270px))] lg:col-span-6 lg:h-110 xl:h-120 pointer-events-none"
+              />
+
+              {/* Kolom Kanan Desktop / Baris 3 Mobile: Pilihan Paket & CTA */}
+              <div className="mt-10 sm:mt-11 lg:mt-0 w-full h-65.5 sm:h-75 lg:h-auto pt-3 lg:pt-0 lg:col-span-3 flex flex-col items-start justify-start shrink-0">
+                <span className="text-[11px] font-extrabold tracking-widest uppercase text-red-700 mb-1 lg:mb-2">
+                  Pilihan Paket
+                </span>
+
+                <div className="w-full divide-y divide-stone-300 border-y border-stone-300 mb-2.5 lg:mb-5">
+                  {HERO_PACKAGES.map((pkg) => (
+                    <div
+                      key={pkg.id}
+                      className="py-1.5 sm:py-3 lg:py-3.5 flex items-baseline justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm sm:text-base font-extrabold text-stone-900">
+                            {pkg.name}
+                          </span>
+                          {pkg.badge && (
+                            <span className="inline-block bg-red-700 text-white text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full">
+                              {pkg.badge}
+                            </span>
+                          )}
+                        </div>
+                        <span className="block text-[11px] sm:text-xs text-stone-600 mt-0.5 leading-snug">
+                          {pkg.items}
+                        </span>
+                      </div>
+                      <span className="font-mono text-base sm:text-2xl font-extrabold text-red-700 whitespace-nowrap shrink-0">
+                        {pkg.price}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="w-full grid grid-cols-2 lg:flex lg:flex-col gap-2">
+                  <Link
+                    href="/pesan"
+                    className="min-h-11 sm:min-h-12 w-full inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-red-700 hover:bg-red-800 text-white font-bold text-xs sm:text-base shadow-sm active:scale-[0.97] transition-[transform,background-color] duration-150"
+                  >
+                    <WhatsAppIcon className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                    <span className="sm:hidden">Pesan</span>
+                    <span className="hidden sm:inline">Pesan Sekarang</span>
+                  </Link>
+                  <Link
+                    href="/pesan"
+                    className="min-h-11 sm:min-h-12 w-full inline-flex items-center justify-center px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-white hover:bg-red-700 text-red-700 hover:text-white font-bold text-xs sm:text-sm border-2 border-red-700 active:scale-[0.97] transition-[transform,background-color,color] duration-150"
+                  >
+                    <span className="sm:hidden">Lihat Menu</span>
+                    <span className="hidden sm:inline">
+                      Lihat Menu &amp; Harga
+                    </span>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* 6 Snap-Stops: masing-masing tepat 1 layar di bawah sticky Navbar */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none -mt-[calc(100svh-4rem)] sm:-mt-[calc(100svh-6.75rem)]"
+      >
+        <div className="h-[calc(100svh-4rem)] sm:h-[calc(100svh-6.75rem)] snap-start" />
+        <div
+          id="bedah-sajian"
+          className="h-[calc(100svh-4rem)] sm:h-[calc(100svh-6.75rem)] snap-start"
+        />
+        <div className="h-[calc(100svh-4rem)] sm:h-[calc(100svh-6.75rem)] snap-start" />
+        <div className="h-[calc(100svh-4rem)] sm:h-[calc(100svh-6.75rem)] snap-start" />
+        <div className="h-[calc(100svh-4rem)] sm:h-[calc(100svh-6.75rem)] snap-start" />
+        <div className="h-[calc(100svh-4rem)] sm:h-[calc(100svh-6.75rem)] snap-start" />
       </div>
     </section>
   );

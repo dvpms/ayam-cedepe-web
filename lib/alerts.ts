@@ -11,10 +11,10 @@ const SOLID_MODAL_CLASSES = {
 
 export function confirmWhatsAppOrder(summaryHtml: string, onConfirm: () => void): void {
   Swal.fire({
-    title: 'Konfirmasi Pesanan WhatsApp',
+    title: 'Konfirmasi Pesanan',
     html: summaryHtml,
     icon: 'question',
-    confirmButtonText: 'Lanjut ke WhatsApp (0813-8471-8800)',
+    confirmButtonText: 'Lanjutkan',
     confirmButtonColor: '#047857',
     showCancelButton: true,
     cancelButtonText: 'Ubah Pesanan',
