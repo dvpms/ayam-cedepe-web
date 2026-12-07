@@ -11,7 +11,7 @@ const SOLID_MODAL_CLASSES = {
 
 export function confirmWhatsAppOrder(summaryHtml: string, onConfirm: () => void): void {
   Swal.fire({
-    title: 'Konfirmasi Pesanan WhatsApp',
+    title: 'Konfirmasi Pesanan',
     html: summaryHtml,
     icon: 'question',
     confirmButtonText: 'Lanjutkan',
