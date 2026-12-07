@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import { Footer } from '@/components/layout/Footer';
+import { Navbar } from '@/components/layout/Navbar';
 import { JsonLdSchema } from '@/components/seo/JsonLdSchema';
 import { OUTLET_CONFIG } from '@/config/site';
 import './globals.css';
@@ -68,7 +70,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     >
       <body className="min-h-full flex flex-col font-sans bg-[#FAF8F5] text-[#1C1917]">
         <JsonLdSchema />
+        <Navbar />
         {children}
+        <Footer />
       </body>
     </html>
   );
