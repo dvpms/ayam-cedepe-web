@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useIsIntroLogoFlying } from '@/components/layout/IntroTransitionContext';
 import { CloseIcon, MenuBarsIcon, WhatsAppIcon } from '@/components/ui/CulinaryIcons';
@@ -39,7 +40,9 @@ function getServerOpenSnapshot(): boolean | null {
   return null;
 }
 
-export function Navbar({ mode = 'landing' }: NavbarProps) {
+export function Navbar({ mode }: NavbarProps) {
+  const pathname = usePathname();
+  const activeMode = mode ?? (pathname.startsWith('/pesan') ? 'order' : 'landing');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const isIntroLogoFlying = useIsIntroLogoFlying();
   const isOutletOpen = useSyncExternalStore(
@@ -48,7 +51,7 @@ export function Navbar({ mode = 'landing' }: NavbarProps) {
     getServerOpenSnapshot,
   );
 
-  const navLinks = mode === 'order' ? ORDER_PAGE_LINKS : LANDING_LINKS;
+  const navLinks = activeMode === 'order' ? ORDER_PAGE_LINKS : LANDING_LINKS;
 
   const openStatusLabel =
     isOutletOpen === null
@@ -153,7 +156,7 @@ export function Navbar({ mode = 'landing' }: NavbarProps) {
               </span>
             </span>
 
-            {mode === 'landing' ? (
+            {activeMode === 'landing' ? (
               <Link
                 href="/pesan"
                 className="min-h-11 inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 rounded-xl bg-red-700 hover:bg-red-800 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-sm transition-[transform,background-color] duration-200 whitespace-nowrap"
