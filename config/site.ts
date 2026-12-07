@@ -13,7 +13,7 @@ export const OUTLET_CONFIG: OutletConfig = {
   postalCode: '15318',
   phoneDisplay: '0813-8471-8800',
   whatsappNumber: '6281384718800',
-  instagramHandle: '@Ayamcedepe.id',
+  instagramHandle: 'ayamcedepe.id',
   instagramUrl: 'https://www.instagram.com/ayamcedepe.id',
   googleMapsShortUrl: 'https://maps.app.goo.gl/Vu1Z5CzRxvNgRkH18',
   googleMapsPlaceUrl: 'https://www.google.com/maps/place/Ayam+Cedepe+BSD/@-6.3073057,106.6528561,17z',

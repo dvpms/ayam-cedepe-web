@@ -66,7 +66,7 @@ export function Footer() {
                 className="inline-flex items-center gap-2 font-semibold text-white hover:text-amber-400 hover:translate-x-1 transition-[transform,color] duration-200"
               >
                 <WhatsAppIcon className="w-4 h-4 text-emerald-400" />
-                <span>WA: {OUTLET_CONFIG.phoneDisplay}</span>
+                <span>{OUTLET_CONFIG.phoneDisplay}</span>
               </a>
             </li>
             <li>

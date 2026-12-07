@@ -5,14 +5,17 @@ import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  MapPinIcon,
   MinusIcon,
   PlusIcon,
   ReceiptIcon,
   SearchIcon,
   WhatsAppIcon,
 } from '@/components/ui/CulinaryIcons';
+import { DeliveryMapModal } from '@/components/order/DeliveryMapModal';
 import { MENU_CATEGORIES, MENU_ITEMS, OUTLET_CONFIG } from '@/config/site';
 import { confirmResetOrder, confirmWhatsAppOrder, showSolidToast } from '@/lib/alerts';
+import { formatDistanceKm } from '@/lib/geo';
 import { formatRupiah } from '@/lib/utils';
 import {
   buildWhatsAppOrderMessage,
@@ -20,7 +23,7 @@ import {
   calculateOrderTotal,
   type SelectedOrderLine,
 } from '@/lib/whatsapp';
-import type { OrderType } from '@/types/menu';
+import type { DeliveryDetails, DeliveryLocation, OrderType } from '@/types/menu';
 
 const ORDER_TYPE_OPTIONS: { value: OrderType; label: string }[] = [
   { value: 'Take Away', label: 'Take Away' },
@@ -34,29 +37,53 @@ function buildInitialQuantities(preselectedMenuId: string | null): Record<string
   return exists ? { [preselectedMenuId]: 1 } : {};
 }
 
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
 function buildOrderPreviewHtml(
   lines: SelectedOrderLine[],
   customerName: string,
   orderType: OrderType,
   total: number,
+  delivery?: DeliveryDetails | null,
 ): string {
   const rows = lines
     .map(
       (line) =>
-        `<div class="flex justify-between py-1 border-b border-stone-200"><span>${line.item.name} x${line.quantity}</span><span>${formatRupiah(line.item.price * line.quantity)}</span></div>`,
+        `<div class="flex justify-between py-1 border-b border-stone-200"><span>${escapeHtml(line.item.name)} x${line.quantity}</span><span>${formatRupiah(line.item.price * line.quantity)}</span></div>`,
     )
     .join('');
 
+  const deliveryHtml =
+    orderType === 'Delivery' && delivery
+      ? `
+        <div class="mt-2.5 p-3 bg-white border border-stone-200 rounded-xl text-xs space-y-1">
+          <p class="font-bold text-stone-900">Alamat Pengantaran (${formatDistanceKm(delivery.location.distanceKm)}):</p>
+          <p class="text-stone-700">${escapeHtml(delivery.location.address)}</p>
+          <p class="text-stone-700"><span class="font-semibold">Patokan:</span> ${escapeHtml(delivery.addressDetail)}</p>
+          ${delivery.recipientPhone?.trim() ? `<p class="text-stone-700"><span class="font-semibold">HP Penerima:</span> ${escapeHtml(delivery.recipientPhone.trim())}</p>` : ''}
+          <p class="text-stone-500 pt-1 border-t border-stone-200">Titik Google Maps ikut terkirim ke WA. Ongkir dicek admin.</p>
+        </div>
+      `
+      : '';
+
   return `
     <div class="text-left text-sm text-stone-800">
-      <p class="mb-2 font-bold">Pemesan: ${customerName} (${orderType})</p>
+      <p class="mb-2 font-bold">Pemesan: ${escapeHtml(customerName)} (${escapeHtml(orderType)})</p>
       <div class="p-3.5 bg-[#FAF8F5] border border-stone-200 rounded-xl font-mono text-xs">
         ${rows}
         <div class="flex justify-between pt-2.5 mt-1.5 font-extrabold text-sm text-red-700">
-          <span>TOTAL ESTIMASI</span>
+          <span>TOTAL Pesanan</span>
           <span>${formatRupiah(total)}</span>
         </div>
       </div>
+      ${deliveryHtml}
     </div>
   `;
 }
@@ -72,6 +99,10 @@ export function OrderPageClient() {
   const [searchQuery, setSearchQuery] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [orderType, setOrderType] = useState<OrderType>('Take Away');
+  const [deliveryLocation, setDeliveryLocation] = useState<DeliveryLocation | null>(null);
+  const [addressDetail, setAddressDetail] = useState('');
+  const [recipientPhone, setRecipientPhone] = useState('');
+  const [isMapModalOpen, setIsMapModalOpen] = useState(false);
   const [notes, setNotes] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -144,10 +175,42 @@ export function OrderPageClient() {
       return;
     }
 
+    if (orderType === 'Delivery') {
+      if (!deliveryLocation) {
+        setErrorMessage('Mohon pilih titik lokasi di peta terlebih dahulu.');
+        return;
+      }
+      if (!addressDetail.trim()) {
+        setErrorMessage('Mohon isi detail alamat atau patokan pengantaran.');
+        return;
+      }
+    }
+
+    const deliveryDetails: DeliveryDetails | null =
+      orderType === 'Delivery' && deliveryLocation
+        ? {
+            location: deliveryLocation,
+            addressDetail: addressDetail.trim(),
+            recipientPhone: recipientPhone.trim() || undefined,
+          }
+        : null;
+
     setIsSubmitting(true);
-    const waMessage = buildWhatsAppOrderMessage(selectedLines, customerName, orderType, notes);
+    const waMessage = buildWhatsAppOrderMessage(
+      selectedLines,
+      customerName,
+      orderType,
+      notes,
+      deliveryDetails,
+    );
     const waUrl = buildWhatsAppUrl(OUTLET_CONFIG.whatsappNumber, waMessage);
-    const previewHtml = buildOrderPreviewHtml(selectedLines, customerName.trim(), orderType, totalAmount);
+    const previewHtml = buildOrderPreviewHtml(
+      selectedLines,
+      customerName.trim(),
+      orderType,
+      totalAmount,
+      deliveryDetails,
+    );
 
     setTimeout(() => {
       setIsSubmitting(false);
@@ -635,7 +698,10 @@ export function OrderPageClient() {
                           <button
                             key={option.value}
                             type="button"
-                            onClick={() => setOrderType(option.value)}
+                            onClick={() => {
+                              setOrderType(option.value);
+                              if (errorMessage) setErrorMessage(null);
+                            }}
                             aria-pressed={isSelected}
                             className={`min-h-11 px-1.5 py-2 rounded-xl text-xs font-bold border-2 whitespace-nowrap cursor-pointer transition-colors duration-150 ${
                               isSelected
@@ -649,6 +715,90 @@ export function OrderPageClient() {
                       })}
                     </div>
                   </div>
+
+                  {orderType === 'Delivery' && (
+                    <div className="bg-[#FAF8F5] border-2 border-stone-300 rounded-xl p-3.5 space-y-3">
+                      <div>
+                        <span className="block text-xs sm:text-sm font-bold text-stone-900 mb-1.5">
+                          Titik Lokasi Pengantaran <span className="text-red-700">*</span>
+                        </span>
+
+                        {deliveryLocation ? (
+                          <div className="bg-white border-2 border-stone-300 rounded-xl p-3 space-y-2.5">
+                            <div className="flex items-start gap-2">
+                              <MapPinIcon className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-bold text-stone-900 leading-snug">
+                                  {deliveryLocation.address}
+                                </p>
+                                <p className="text-[11px] font-medium text-stone-600 mt-1">
+                                  Estimasi jarak {formatDistanceKm(deliveryLocation.distanceKm)} dari outlet
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setIsMapModalOpen(true)}
+                              className="w-full min-h-9 px-3 py-1.5 rounded-xl bg-white hover:bg-red-700 text-red-700 hover:text-white border-2 border-red-700 text-xs font-bold cursor-pointer transition-colors duration-150"
+                            >
+                              Ubah Titik
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setIsMapModalOpen(true)}
+                            className="w-full min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-red-700 text-red-700 hover:text-white border-2 border-red-700 text-xs sm:text-sm font-bold cursor-pointer transition-colors duration-150"
+                          >
+                            <MapPinIcon className="w-4 h-4 shrink-0" />
+                            <span>Pilih Titik / Cari Alamat di Peta</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="delivery-address-detail"
+                          className="block text-xs sm:text-sm font-bold text-stone-900 mb-1.5"
+                        >
+                          Detail Alamat / Patokan <span className="text-red-700">*</span>
+                        </label>
+                        <input
+                          id="delivery-address-detail"
+                          type="text"
+                          required
+                          value={addressDetail}
+                          onChange={(e) => {
+                            setAddressDetail(e.target.value);
+                            if (errorMessage) setErrorMessage(null);
+                          }}
+                          placeholder="Contoh: Blok B No. 12, pagar hitam, titip satpam"
+                          className="w-full min-h-11 px-3.5 rounded-xl bg-white border-2 border-stone-300 focus:border-red-700 text-xs sm:text-sm font-medium text-stone-900 placeholder:text-stone-400 transition-colors"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="delivery-recipient-phone"
+                          className="block text-xs sm:text-sm font-bold text-stone-900 mb-1.5"
+                        >
+                          No. HP Penerima (Opsional)
+                        </label>
+                        <input
+                          id="delivery-recipient-phone"
+                          type="tel"
+                          value={recipientPhone}
+                          onChange={(e) => setRecipientPhone(e.target.value)}
+                          placeholder="Contoh: 0812-3456-7890"
+                          className="w-full min-h-11 px-3.5 rounded-xl bg-white border-2 border-stone-300 focus:border-red-700 text-xs sm:text-sm font-medium text-stone-900 placeholder:text-stone-400 transition-colors"
+                        />
+                      </div>
+
+                      <p className="text-[11px] font-medium text-stone-600 leading-snug">
+                        Ongkir menyesuaikan, akan dikonfirmasi admin.
+                      </p>
+                    </div>
+                  )}
 
                   <div>
                     <label
@@ -719,6 +869,17 @@ export function OrderPageClient() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <DeliveryMapModal
+        isOpen={isMapModalOpen}
+        initialLocation={deliveryLocation}
+        onClose={() => setIsMapModalOpen(false)}
+        onConfirm={(location) => {
+          setDeliveryLocation(location);
+          setIsMapModalOpen(false);
+          if (errorMessage) setErrorMessage(null);
+        }}
+      />
     </div>
   );
 }

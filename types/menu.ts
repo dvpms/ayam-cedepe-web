@@ -64,3 +64,16 @@ export interface OutletConfig {
   openHour: number;
   closeHour: number;
 }
+
+export interface DeliveryLocation {
+  lat: number;
+  lng: number;
+  address: string;
+  distanceKm: number;
+}
+
+export interface DeliveryDetails {
+  location: DeliveryLocation;
+  addressDetail: string;
+  recipientPhone?: string;
+}
