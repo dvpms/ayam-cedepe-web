@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useRef, useSyncExternalStore } from 'react';
-import Image from 'next/image';
-import Link from 'next/link';
+import { useRef, useSyncExternalStore } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import {
   motion,
   useMotionTemplate,
@@ -10,22 +10,22 @@ import {
   useSpring,
   useTransform,
   type MotionValue,
-} from 'framer-motion';
+} from "framer-motion";
 import {
   InstagramIcon,
   MapPinIcon,
   WhatsAppIcon,
-} from '@/components/ui/CulinaryIcons';
-import { OUTLET_CONFIG } from '@/config/site';
+} from "@/components/ui/CulinaryIcons";
+import { OUTLET_CONFIG } from "@/config/site";
 
 function subscribeDesktopMedia(callback: () => void) {
-  const media = window.matchMedia('(min-width: 1024px)');
-  media.addEventListener('change', callback);
-  return () => media.removeEventListener('change', callback);
+  const media = window.matchMedia("(min-width: 1024px)");
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
 }
 
 function getDesktopSnapshot() {
-  return window.matchMedia('(min-width: 1024px)').matches;
+  return window.matchMedia("(min-width: 1024px)").matches;
 }
 
 function getServerDesktopSnapshot() {
@@ -66,36 +66,36 @@ function PlacematBackdrop() {
 
 const INTRO_HIGHLIGHTS = [
   {
-    number: '01',
-    title: 'Ayam Bawang',
-    description: 'Digoreng garing, bumbu meresap sampai ke dalam.',
+    number: "01",
+    title: "Ayam Bawang",
+    description: "Digoreng garing, bumbu meresap sampai ke dalam.",
   },
   {
-    number: '02',
-    title: 'Kremesan & Bawang Utuh',
-    description: 'Taburan kremes renyah dan siung bawang goreng utuh.',
+    number: "02",
+    title: "Kremesan & Bawang Utuh",
+    description: "Taburan kremes renyah dan siung bawang goreng utuh.",
   },
   {
-    number: '03',
-    title: 'Sambal Bawang Ulek',
-    description: 'Ulekan cabai rawit dan bawang segar yang pedas nagih.',
+    number: "03",
+    title: "Sambal Bawang Ulek",
+    description: "Ulekan cabai rawit dan bawang segar yang pedas nagih.",
   },
 ] as const;
 
 const HERO_PACKAGES = [
   {
-    id: 'paket-cedepe',
-    name: 'Paket Cedepe',
+    id: "paket-cedepe",
+    name: "Paket Cedepe",
     badge: null,
-    items: 'Nasi Putih + Ayam Bawang + Sambal',
-    price: 'Rp 20.000',
+    items: "Nasi Putih + Ayam Bawang + Sambal",
+    price: "Rp 20.000",
   },
   {
-    id: 'paket-special',
-    name: 'Paket Special',
+    id: "paket-special",
+    name: "Paket Special",
     badge: null,
-    items: 'Nasi + Ayam + Kol Goreng + Tahu Tempe + Sambal',
-    price: 'Rp 30.000',
+    items: "Nasi + Ayam + Kol Goreng + Tahu Tempe + Sambal",
+    price: "Rp 30.000",
   },
 ] as const;
 
@@ -111,7 +111,7 @@ interface LayerChapter {
   title: string;
   description: string;
   specs: readonly [LayerSpec, LayerSpec];
-  side: 'left' | 'right';
+  side: "left" | "right";
   layerSrc: string;
   transformOrigin: string;
   liftScale: number;
@@ -124,19 +124,19 @@ interface LayerChapter {
 
 const LAYER_CHAPTERS: readonly LayerChapter[] = [
   {
-    id: 'ayam-bawang',
-    number: '01',
-    badgeLabel: 'AYAM UNGKEP BAWANG',
-    title: 'Ayam Ungkep Bumbu Bawang',
+    id: "ayam-bawang",
+    number: "01",
+    badgeLabel: "AYAM UNGKEP BAWANG",
+    title: "Ayam Ungkep Bumbu Bawang",
     description:
-      'Diungkep perlahan dengan racikan bawang putih dan rempah pilihan lalu digoreng garing keemasan hingga meresap ke tulang.',
+      "Diungkep perlahan dengan racikan bawang putih dan rempah pilihan lalu digoreng garing keemasan hingga meresap ke tulang.",
     specs: [
-      { label: 'Tekstur', value: 'Kulit garing renyah, daging tetap lembut' },
-      { label: 'Aroma', value: 'Bumbu bawang meresap sampai ke tulang' },
+      { label: "Tekstur", value: "Kulit garing renyah, daging tetap lembut" },
+      { label: "Aroma", value: "Bumbu bawang meresap sampai ke tulang" },
     ],
-    side: 'left',
-    layerSrc: '/images/layer-ayam.png',
-    transformOrigin: '28% 46%',
+    side: "left",
+    layerSrc: "/images/layer-ayam.png",
+    transformOrigin: "28% 46%",
     liftScale: 1.24,
     liftX: -10,
     liftY: -32,
@@ -145,19 +145,19 @@ const LAYER_CHAPTERS: readonly LayerChapter[] = [
     cardRange: [0.13, 0.17, 0.23, 0.28],
   },
   {
-    id: 'kremesan-bawang',
-    number: '02',
-    badgeLabel: 'KREMESAN & BAWANG UTUH',
-    title: 'Kremesan & Bawang Goreng Utuh',
+    id: "kremesan-bawang",
+    number: "02",
+    badgeLabel: "KREMESAN & BAWANG UTUH",
+    title: "Kremesan & Bawang Goreng Utuh",
     description:
-      'Taburan kremes gurih melimpah berpadu dengan siung bawang putih dan bawang merah utuh yang digoreng manis harum.',
+      "Taburan kremes gurih melimpah berpadu dengan siung bawang putih dan bawang merah utuh yang digoreng manis harum.",
     specs: [
-      { label: 'Bawang', value: 'Siung utuh lembut, manis tanpa rasa getir' },
-      { label: 'Kremesan', value: 'Taburan gurih renyah di setiap suapan' },
+      { label: "Bawang", value: "Siung utuh lembut, manis tanpa rasa getir" },
+      { label: "Kremesan", value: "Taburan gurih renyah di setiap suapan" },
     ],
-    side: 'left',
-    layerSrc: '/images/layer-bawang.png',
-    transformOrigin: '42% 53%',
+    side: "left",
+    layerSrc: "/images/layer-bawang.png",
+    transformOrigin: "42% 53%",
     liftScale: 1.28,
     liftX: 8,
     liftY: -34,
@@ -166,19 +166,19 @@ const LAYER_CHAPTERS: readonly LayerChapter[] = [
     cardRange: [0.32, 0.36, 0.44, 0.48],
   },
   {
-    id: 'sambal-ulek',
-    number: '03',
-    badgeLabel: 'SAMBAL BAWANG ULEK',
-    title: 'Sambal Bawang Ulek Segar',
+    id: "sambal-ulek",
+    number: "03",
+    badgeLabel: "SAMBAL BAWANG ULEK",
+    title: "Sambal Bawang Ulek Segar",
     description:
-      'Ulekan  cabai rawit merah segar yang disiram minyak bawang panas, menghadirkan pedas gurih yang bikin nagih.',
+      "Ulekan  cabai rawit merah segar yang disiram minyak bawang panas, menghadirkan pedas gurih yang bikin nagih.",
     specs: [
-      { label: 'Racikan', value: 'Rawit merah segar diulek setiap hari' },
-      { label: 'Varian', value: 'Tersedia juga Sambal Bawang Pete' },
+      { label: "Racikan", value: "Rawit merah segar diulek setiap hari" },
+      { label: "Varian", value: "Tersedia juga Sambal Bawang Pete" },
     ],
-    side: 'right',
-    layerSrc: '/images/layer-sambal.png',
-    transformOrigin: '48% 77%',
+    side: "right",
+    layerSrc: "/images/layer-sambal.png",
+    transformOrigin: "48% 77%",
     liftScale: 1.32,
     liftX: 0,
     liftY: -34,
@@ -187,19 +187,19 @@ const LAYER_CHAPTERS: readonly LayerChapter[] = [
     cardRange: [0.54, 0.57, 0.64, 0.68],
   },
   {
-    id: 'pelengkap-special',
-    number: '04',
-    badgeLabel: 'PELENGKAP',
-    title: 'Tahu, Tempe & Lalapan Segar',
+    id: "pelengkap-special",
+    number: "04",
+    badgeLabel: "PELENGKAP",
+    title: "Tahu, Tempe & Lalapan Segar",
     description:
-      'Tahu kuning lembut, tempe goreng garing berbumbu bawang, serta irisan timun segar sebagai pelengkap seporsi utuh.',
+      "Tahu kuning lembut, tempe goreng garing berbumbu bawang, serta irisan timun segar sebagai pelengkap seporsi utuh.",
     specs: [
-      { label: 'Lauk', value: 'Tahu kuning & tempe goreng bumbu' },
-      { label: 'Segar', value: 'Irisan timun' },
+      { label: "Lauk", value: "Tahu kuning & tempe goreng bumbu" },
+      { label: "Segar", value: "Irisan timun" },
     ],
-    side: 'right',
-    layerSrc: '/images/layer-pelengkap.png',
-    transformOrigin: '74% 66%',
+    side: "right",
+    layerSrc: "/images/layer-pelengkap.png",
+    transformOrigin: "74% 66%",
     liftScale: 1.24,
     liftX: 12,
     liftY: -30,
@@ -225,10 +225,13 @@ function LiftedFoodLayer({
   const rotate = useTransform(lift, [0, 1], [0, chapter.liftRotate]);
   const zIndex = useTransform(lift, (v) => (v > 0.04 ? 25 : 10));
 
-  const brightness = useTransform([lift, baseBrightness], (latest: number[]) => {
-    const [l, b] = latest;
-    return b + l * (1.06 - b);
-  });
+  const brightness = useTransform(
+    [lift, baseBrightness],
+    (latest: number[]) => {
+      const [l, b] = latest;
+      return b + l * (1.06 - b);
+    },
+  );
   const shadowY = useTransform(lift, [0, 1], [8, 30]);
   const shadowBlur = useTransform(lift, [0, 1], [12, 24]);
   const shadowAlpha = useTransform(lift, [0, 1], [0.24, 0.58]);
@@ -269,9 +272,9 @@ function ScrollyStoryCard({
   const opacity = useTransform(smoothProgress, chapter.cardRange, [0, 1, 1, 0]);
   const y = useTransform(smoothProgress, chapter.cardRange, [24, 0, 0, -24]);
   const positionClass =
-    chapter.side === 'left'
-      ? 'col-start-1 row-start-1 pt-3 border-t border-stone-300 lg:border-t-0 lg:pt-0 lg:absolute lg:left-6 lg:top-1/2 lg:-translate-y-1/2 lg:w-[44%]'
-      : 'col-start-1 row-start-1 pt-3 border-t border-stone-300 lg:border-t-0 lg:pt-0 lg:absolute lg:right-6 lg:top-1/2 lg:-translate-y-1/2 lg:w-[44%]';
+    chapter.side === "left"
+      ? "col-start-1 row-start-1 pt-3 border-t border-stone-300 lg:border-t-0 lg:pt-0 lg:absolute lg:left-6 lg:top-1/2 lg:-translate-y-1/2 lg:w-[44%]"
+      : "col-start-1 row-start-1 pt-3 border-t border-stone-300 lg:border-t-0 lg:pt-0 lg:absolute lg:right-6 lg:top-1/2 lg:-translate-y-1/2 lg:w-[44%]";
 
   return (
     <motion.article
@@ -325,7 +328,7 @@ export function HeroSection() {
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
-    offset: ['start 84px', 'end end'],
+    offset: ["start 84px", "end end"],
   });
 
   const smoothProgress = useSpring(scrollYProgress, {
@@ -335,25 +338,29 @@ export function HeroSection() {
   });
 
   // Garis progres tipis di tepi atas panggung
-  const progressBarOpacity = useTransform(smoothProgress, [0.005, 0.03], [0, 1]);
+  const progressBarOpacity = useTransform(
+    smoothProgress,
+    [0.005, 0.03],
+    [0, 1],
+  );
 
   // Pembuka memudar ke atas saat mulai di-scroll
   const introOpacity = useTransform(smoothProgress, [0, 0.03, 0.11], [1, 1, 0]);
   const introY = useTransform(smoothProgress, [0, 0.03, 0.11], [0, 0, -32]);
   const introPointerEvents = useTransform(introOpacity, (v) =>
-    v > 0.2 ? 'auto' : 'none',
+    v > 0.2 ? "auto" : "none",
   );
 
   // Pergeseran posisi piring (desktop: tengah -> kanan -> kiri; mobile: tetap stabil di tengah)
   const desktopPlateX = useTransform(
     smoothProgress,
     [0, 0.09, 0.16, 0.49, 0.56, 1],
-    ['0%', '0%', '58%', '58%', '-58%', '-58%'],
+    ["0%", "0%", "58%", "58%", "-58%", "-58%"],
   );
   const desktopPlateY = useTransform(
     smoothProgress,
     [0, 0.04, 0.12, 1],
-    ['28px', '28px', '0px', '0px'],
+    ["28px", "28px", "0px", "0px"],
   );
   const desktopPlateScale = useTransform(
     smoothProgress,
@@ -385,10 +392,14 @@ export function HeroSection() {
   const placematFilter = useMotionTemplate`brightness(${placematBrightness})`;
 
   // Kartu Penutup & Pemesanan
-  const closingOpacity = useTransform(smoothProgress, [0.9, 0.95, 1], [0, 1, 1]);
+  const closingOpacity = useTransform(
+    smoothProgress,
+    [0.9, 0.95, 1],
+    [0, 1, 1],
+  );
   const closingY = useTransform(smoothProgress, [0.9, 0.95, 1], [24, 0, 0]);
   const closingPointerEvents = useTransform(closingOpacity, (v) =>
-    v > 0.2 ? 'auto' : 'none',
+    v > 0.2 ? "auto" : "none",
   );
 
   return (
@@ -397,7 +408,6 @@ export function HeroSection() {
       ref={containerRef}
       className="relative bg-[#FAF8F5] border-b-2 border-stone-300"
     >
-
       <div className="sticky top-16 sm:top-27 h-[calc(100svh-4rem)] sm:h-[calc(100svh-6.75rem)] w-full overflow-x-clip overflow-y-clip flex items-center justify-center">
         {/* Garis progres tipis di atas panggung sticky */}
         <motion.div
@@ -420,8 +430,8 @@ export function HeroSection() {
           <div className="relative flex items-center justify-center shrink-0 mt-5 sm:mt-6 lg:mt-0">
             <motion.div
               style={{
-                x: isDesktop ? desktopPlateX : '0%',
-                y: isDesktop ? desktopPlateY : '0px',
+                x: isDesktop ? desktopPlateX : "0%",
+                y: isDesktop ? desktopPlateY : "0px",
                 scale: isDesktop ? desktopPlateScale : 1,
                 rotate: isDesktop ? plateRotate : 0,
               }}
@@ -499,20 +509,12 @@ export function HeroSection() {
               }}
               className="col-start-1 row-start-1 pt-3 border-t border-stone-300 lg:border-t-0 lg:pt-0 lg:absolute lg:right-6 lg:top-1/2 lg:-translate-y-1/2 lg:w-[44%] z-20"
             >
-              <div className="flex items-center gap-3 mb-1.5 sm:mb-3">
-                <span className="text-[11px] sm:text-xs font-extrabold tracking-[0.16em] uppercase text-red-700">
-                  Paket tersedia
-                </span>
-              </div>
-
               <h2 className="text-xl sm:text-3xl lg:text-[2.25rem] font-extrabold text-stone-900 tracking-tight leading-[1.12] mb-2 sm:mb-4">
-                Pilih Paket Favoritmu
+                Pilih Paket Pesananmu
               </h2>
 
               <div className="border-y border-stone-300 divide-y divide-stone-300 mb-2.5 sm:mb-4 lg:max-w-md">
                 {HERO_PACKAGES.map((pkg) => {
-                  const isSpecial = pkg.id === 'paket-special';
-                  const badgeLabel = pkg.badge ?? (isSpecial ? 'LENGKAP' : null);
                   return (
                     <Link
                       key={pkg.id}
@@ -525,11 +527,6 @@ export function HeroSection() {
                             <span className="text-sm sm:text-base font-extrabold text-stone-900 group-hover:text-red-700 transition-colors">
                               {pkg.name}
                             </span>
-                            {badgeLabel && (
-                              <span className="inline-block bg-red-700 text-white text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full">
-                                {badgeLabel}
-                              </span>
-                            )}
                           </div>
                           <span className="block text-[11px] sm:text-xs font-medium text-stone-600 mt-0.5 leading-snug">
                             {pkg.items}
@@ -547,7 +544,7 @@ export function HeroSection() {
               <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-stone-700 mb-2.5 sm:mb-4">
                 <MapPinIcon className="w-4 h-4 text-red-700 shrink-0" />
                 <span className="truncate">
-                  {OUTLET_CONFIG.address} &bull; 10.00 - 21.00 WIB
+                  {OUTLET_CONFIG.address}
                 </span>
               </div>
 
@@ -574,8 +571,7 @@ export function HeroSection() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full flex flex-col justify-center">
             <div className="h-13 sm:h-17 lg:h-auto flex items-center justify-center lg:block text-center max-w-4xl mx-auto mb-0 lg:mb-4">
               <h1 className="text-2xl sm:text-4xl lg:text-[2.5rem] xl:text-[2.75rem] font-extrabold tracking-tight text-stone-900 leading-[1.08]">
-                Jagonya{' '}
-                <span className="text-red-700">Ayam Goreng Bawang</span>{' '}
+                Jagonya <span className="text-red-700">Ayam Goreng Bawang</span>{" "}
                 Special
               </h1>
             </div>
@@ -683,7 +679,9 @@ export function HeroSection() {
                     className="min-h-11 sm:min-h-12 w-full inline-flex items-center justify-center px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-white hover:bg-red-700 text-red-700 hover:text-white font-bold text-xs sm:text-sm border-2 border-red-700 active:scale-[0.97] transition-[transform,background-color,color] duration-150"
                   >
                     <span className="sm:hidden">Lihat Menu</span>
-                    <span className="hidden sm:inline">Lihat Menu &amp; Harga</span>
+                    <span className="hidden sm:inline">
+                      Lihat Menu &amp; Harga
+                    </span>
                   </Link>
                 </div>
               </div>
